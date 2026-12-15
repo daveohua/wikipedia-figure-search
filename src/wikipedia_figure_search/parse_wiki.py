@@ -23,7 +23,7 @@ class WikiText():
     def __init__(self, title, text):
         self.title = title
         self.text = text
-    def get_thumb_images(self) -> list[dict[str, str]]:
+    def get_thumb_images(self) -> list[dict[str, str]] | None:
         image_pattern = re.compile(r'\[\[(File:.*)\|thumb(?:\|.*)*\|(.*)\]\]')
         images = []
         for match in image_pattern.finditer(self.text):
@@ -33,6 +33,7 @@ class WikiText():
                 "file": file,
                 "caption": caption
             })
-        return images
-
-        
+        if images:
+            return images
+        elif not images:
+            return None
