@@ -1,5 +1,5 @@
 import unittest
-from wikipedia_figure_search.parse_wiki import WikiXML
+from wikipedia_figure_search.parse_wiki import WikiText, WikiXML
 
 class TestWikiXML(unittest.TestCase):
 
@@ -7,6 +7,12 @@ class TestWikiXML(unittest.TestCase):
         wiki_xml = WikiXML("sample_data/enwiki.xml")
         pages = wiki_xml.get_pages()
         self.assertEqual(pages[0][0], 'Mr. X (1957 film)')
+
+    def test_get_images(self):
+        wiki_text = WikiText("cookie","[File:Chocolate chip cookies.jpg|thumb|The welcome may be belated, but the cookies are still warm! {{smiley}}]]")
+        images = wiki_text.get_images()
+        self.assertEqual(images[0]["file"], "File:Chocolate chip cookies.jpg")
+        self.assertEqual(images[0]["file"], "The welcome may be belated, but the cookies are still warm! {{smiley}}")
 
 
 if __name__ == '__main__':
