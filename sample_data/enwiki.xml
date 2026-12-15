@@ -1,0 +1,119 @@
+<mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mediawiki.org/xml/export-0.11/ http://www.mediawiki.org/xml/export-0.11.xsd" version="0.11" xml:lang="en">
+  <siteinfo>
+    <sitename>Wikipedia</sitename>
+    <dbname>enwiki</dbname>
+    <base>https://en.wikipedia.org/wiki/Main_Page</base>
+    <generator>MediaWiki Content File Export 0.3.31</generator>
+    <case>first-letter</case>
+    <namespaces>
+      <namespace key="-2" case="first-letter">Media</namespace>
+      <namespace key="-1" case="first-letter">Special</namespace>
+      <namespace key="0" case="first-letter" />
+      <namespace key="1" case="first-letter">Talk</namespace>
+      <namespace key="2" case="first-letter">User</namespace>
+      <namespace key="3" case="first-letter">User talk</namespace>
+      <namespace key="4" case="first-letter">Wikipedia</namespace>
+      <namespace key="5" case="first-letter">Wikipedia talk</namespace>
+      <namespace key="6" case="first-letter">File</namespace>
+      <namespace key="7" case="first-letter">File talk</namespace>
+      <namespace key="8" case="first-letter">MediaWiki</namespace>
+      <namespace key="9" case="first-letter">MediaWiki talk</namespace>
+      <namespace key="10" case="first-letter">Template</namespace>
+      <namespace key="11" case="first-letter">Template talk</namespace>
+      <namespace key="12" case="first-letter">Help</namespace>
+      <namespace key="13" case="first-letter">Help talk</namespace>
+      <namespace key="14" case="first-letter">Category</namespace>
+      <namespace key="15" case="first-letter">Category talk</namespace>
+      <namespace key="100" case="first-letter">Portal</namespace>
+      <namespace key="101" case="first-letter">Portal talk</namespace>
+      <namespace key="118" case="first-letter">Draft</namespace>
+      <namespace key="119" case="first-letter">Draft talk</namespace>
+      <namespace key="126" case="first-letter">MOS</namespace>
+      <namespace key="127" case="first-letter">MOS talk</namespace>
+      <namespace key="710" case="first-letter">TimedText</namespace>
+      <namespace key="711" case="first-letter">TimedText talk</namespace>
+      <namespace key="828" case="first-letter">Module</namespace>
+      <namespace key="829" case="first-letter">Module talk</namespace>
+      <namespace key="1728" case="first-letter">Event</namespace>
+      <namespace key="1729" case="first-letter">Event talk</namespace>
+    </namespaces>
+  </siteinfo>
+  <page>
+    <title>Mr. X (1957 film)</title>
+    <ns>0</ns>
+    <id>84699693</id>
+    <revision>
+      <id>1387272356</id>
+      <parentid>1383744890</parentid>
+      <timestamp>2026-11-23T06:42:13Z</timestamp>
+      <contributor>
+        <username>The Knowledge Pirate</username>
+        <id>48585623</id>
+      </contributor>
+      <comment>+[[Category:Indian science fiction films]]; +[[Category:1957 science fiction films]]; +[[Category:Indian black-and-white films]] using [[WP:HC|HotCat]]</comment>
+      <origin>1387272356</origin>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="3886" sha1="pf0kbbhffjx22lj2zyrsx22im5oe64z" xml:space="preserve">{{Use dmy dates|date=November 2026}}
+{{Use Indian English|date=November 2026}}
+{{Infobox film
+| name           = Mr. X
+| image          = 
+| caption        = 
+| director       = [[Nanabhai Bhatt]]
+| producer       = G. Sippy
+| writer         =
+| based_on       = {{based on|''[[The Invisible Man]]'' (1897)|[[H. G. Wells]]}}
+| narrator       = 
+| starring       = {{ubl|[[Ashok Kumar]]|[[Nalini Jaywant]]|[[Pran (actor)|Pran]]}}
+| music          = [[N. Dutta]]
+| cinematography = 
+| editing        = 
+| distributor    = 
+| released       = {{Film date|1957}}
+| runtime        = 
+| country        = [[India]]
+| language       = [[Hindi]]
+| budget         = 
+| gross          = 
+}}
+
+'''''Mr. X''''' is a 1957 Indian [[Hindi]]-language [[Science fiction film|science fiction]] film directed by [[Nanabhai Bhatt]] and produced by G. Sippy.&lt;ref name=&quot;RajadhyakshaWillemen1999&quot;&gt;{{cite book|last1=Rajadhyaksha|first1=Ashish|last2=Willemen|first2=Paul|title=Encyclopaedia of Indian cinema|url=https://archive.org/details/encyclopaediaofi0000raja|url-access=registration|year=1999|publisher=British Film Institute|isbn=9780851706696|pages=620}}&lt;/ref&gt;&lt;ref&gt;{{Cite book |last=Gahlot |first=Deepa |url=https://books.google.co.in/books?id=JEqwDAAAQBAJ&amp;pg=PT200 |title=Take-2: 50 Films That Deserve a New Audience |date=2015-10-01 |publisher=Hay House, Inc |isbn=978-93-84544-85-0 |pages=200 |language=en}}&lt;/ref&gt; It is based on [[H. G. Wells]]'s novel ''[[The Invisible Man]]'' (1897).&lt;ref&gt;{{Cite book |url=https://books.google.co.in/books?id=XotWW9JIHnoC |title=Limca Book of Records |date=2004 |publisher=Bisleri Beverages Limited |language=en}}&lt;/ref&gt; The film stars [[Ashok Kumar]] in the titular role, along with [[Nalini Jaywant]] and [[Pran (actor)|Pran]].&lt;ref name=&quot;Zaveri2005-1&quot;&gt;{{Cite book |last=Zaveri |first=Hanif |url=https://books.google.co.in/books?id=w4R2lC3b5e4C&amp;pg=PA174 |title=Mehmood, a Man of Many Moods |date=2005 |publisher=Popular Prakashan |isbn=978-81-7991-213-3 |pages=174 |language=en}}&lt;/ref&gt;
+
+''Mr. X'' premiered at [[Royal Opera House, Mumbai|Royal Opera House]], [[Bombay]], on 12 April 1957. A reviewer for ''[[The Times of India]]'' commented on its &quot;moronic mass appeal&quot;.&lt;ref&gt;{{Cite news |last=Our Film Critic |date=28 April 1957 |title=Sippy Films' &quot;Mr. X&quot; Has Moronic Mass Appeal |url=https://www.proquest.com/docview/738510516/4334A436CBC4DEDPQ/5?sourcetype=Newspapers |url-status=live |access-date=4 November 2026 |work=The Times of India |pages=3}}&lt;/ref&gt; The film was reportedly a commercial success.&lt;ref&gt;{{Cite book |url=https://books.google.co.in/books?id=hbk5AQAAIAAJ |title=The Illustrated Weekly of India |date=1958 |publisher=Times of India Press |pages=55 |language=en}}&lt;/ref&gt;
+
+== Cast ==
+* [[Ashok Kumar]]
+* [[Nalini Jaywant]]
+* [[Pran (actor)|Pran]]
+* [[Johnny Walker (Indian actor)|Johnny Walker]]
+* [[Mehmood (actor)|Mehmood]]
+* [[Nishi (actress)|Nishi]]
+* [[Leela Mishra]]
+* Sheela Vaz
+* [[Helen (actress)|Helen]]
+
+== Music ==
+The film features a soundtrack composed by [[N. Dutta]], with lyrics penned by [[Hasrat Jaipuri]], [[Tanvir Naqvi]], [[Bharat Vyas]], and [[Majrooh Sultanpuri]].&lt;ref name=&quot;Zaveri2005-1&quot; /&gt;
+
+== Production ==
+Ashok Kumar completed his scenes for ''Mr. X'' in five days, which biographer Kishore Valicha described as &quot;perhaps his shortest shooting schedule&quot;.&lt;ref&gt;{{Cite book |last=Valicha |first=Kishore |url=https://books.google.co.in/books?id=Xx5lAAAAMAAJ |title=Dadamoni: The Authorized Biography of Ashok Kumar |date=1996 |publisher=Viking |isbn=978-0-670-87271-8 |pages=135 |language=en}}&lt;/ref&gt;
+
+== References ==
+{{Reflist}}
+
+== External links ==
+* {{IMDb title|id=tt0156809}}
+
+[[Category:1957 films]]
+[[Category:1957 Hindi-language films]]
+[[Category:1957 Indian films]]
+[[Category:Indian science fiction films]]
+[[Category:1957 science fiction films]]
+[[Category:Indian black-and-white films]]
+
+{{1950s-Hindi-film-stub}}</text>
+      <sha1>pf0kbbhffjx22lj2zyrsx22im5oe64z</sha1>
+    </revision>
+  </page>
+</mediawiki>
