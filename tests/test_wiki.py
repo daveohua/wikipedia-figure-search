@@ -10,7 +10,7 @@ class TestWikiXML(unittest.TestCase):
 
     def test_get_images(self):
         wiki_text = WikiText("cookie","[[File:Chocolate chip cookies.jpg|thumb|The welcome may be belated, but the cookies are still warm!]]")
-        images = wiki_text.get_images()
+        images = wiki_text.get_thumb_images()
         self.assertEqual(images[0]["file"], "File:Chocolate chip cookies.jpg")
         self.assertEqual(images[0]["caption"], "The welcome may be belated, but the cookies are still warm!")
 
