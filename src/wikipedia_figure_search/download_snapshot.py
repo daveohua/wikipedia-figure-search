@@ -31,7 +31,9 @@ class SnapshotRedirect(HTTPRedirectHandler):
 
 def download_dataset(identifier: str, output: Path, *, api: str = API,
                      token_file: Path | None = None, thumbnails_only: bool = False,
-                     chunk: str | None = None) -> int:
+                     chunk: str | None = None, workers: int = 1) -> int:
+    if workers < 1:
+        raise ValueError("Worker count must be at least 1")
     if not re.fullmatch(r"[a-z0-9_-]+", identifier):
         raise ValueError("Invalid snapshot identifier")
     url = urlsplit(api)
@@ -74,7 +76,7 @@ def download_dataset(identifier: str, output: Path, *, api: str = API,
                     target = io.TextIOWrapper(temp, encoding="utf-8", newline="\n")
                 with target:
                     count = write_articles(read_archive(stream, identifier), target, source=identifier,
-                                           thumbnails_only=thumbnails_only, progress=progress)
+                                           thumbnails_only=thumbnails_only, progress=progress, workers=workers)
                     # Read through the gzip trailer; tar can stop before verifying it.
                     while stream.read(1024 * 1024):
                         pass
@@ -98,11 +100,12 @@ def main() -> None:
     parser.add_argument("--token-file", type=Path, help="Private file containing a bearer token for the official API")
     parser.add_argument("--chunk", help="Download one chunk instead of the full snapshot")
     parser.add_argument("--thumbnails-only", action="store_true")
+    parser.add_argument("--workers", type=int, default=1, help="Number of parser processes")
     args = parser.parse_args()
     try:
         count = download_dataset(args.identifier, args.output, api=args.api_base,
                                  token_file=args.token_file, thumbnails_only=args.thumbnails_only,
-                                 chunk=args.chunk)
+                                 chunk=args.chunk, workers=args.workers)
     except (OSError, ValueError, EOFError, tarfile.TarError) as exc:
         parser.exit(1, f"{parser.prog}: {exc}\n")
     print(f"Wrote {count:,} figure records to {args.output}", file=sys.stderr)
