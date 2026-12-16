@@ -95,29 +95,43 @@ class WikiHTML:
         return "\n\n".join(text for text in paragraphs if text) or None
 
     def _iter_thumb_figures(self) -> Iterator[tuple[Tag, Tag, str]]:
-        for figure in self._document.select(
-            'figure[typeof~="mw:File/Thumb"], figure[typeof~="mw:Image/Thumb"]'
-        ):
-            media = figure.find(["img", "video", "audio"])
+        return self._iter_figures(thumbnails_only=True)
+
+    def _iter_figures(self, *, thumbnails_only: bool) -> Iterator[tuple[Tag, Tag, str]]:
+        selector = 'figure[typeof~="mw:File/Thumb"], figure[typeof~="mw:Image/Thumb"]'
+        if not thumbnails_only:
+            selector = "figure, ul.gallery > li.gallerybox"
+        for figure in self._document.select(selector):
+            if not thumbnails_only and figure.name == "figure" and figure.find_parent("li", class_="gallerybox"):
+                continue  # The gallery item represents this figure.
+            container = figure if figure.name == "figure" else figure.find("div", class_="thumb")
+            media = container.find(["img", "video", "audio"]) if container is not None else None
             if media is None:
                 continue
             file = self._file_name(media.get("resource", ""))
             if file is None:
-                link = figure.select_one(":scope > a.mw-file-description[href]")
+                link = media.find_parent("a", class_="mw-file-description", href=True)
                 file = self._file_name(link["href"]) if link is not None else None
             if file is not None:
                 yield figure, media, file
 
-    def get_thumb_images(self) -> list[dict[str, str | None]] | None:
-        abstract = self.get_abstract()
-        images = [
-            {
+    def iter_figures(
+        self, *, thumbnails_only: bool = False, abstract: str | None = None
+    ) -> Iterator[dict[str, str | None]]:
+        """Yield records for file-backed block figures and gallery items, in article order."""
+        abstract = abstract or self.get_abstract()
+        for figure, media, file in self._iter_figures(thumbnails_only=thumbnails_only):
+            caption = (
+                figure.find("figcaption", recursive=False) if figure.name == "figure"
+                else figure.select_one(".gallerytext")
+            )
+            yield {
                 "title": self.title,
                 "file": file,
-                "caption": self._text(figure.find("figcaption", recursive=False)),
+                "caption": self._text(caption),
                 "alt": media.get("alt"),
                 "abstract": abstract,
             }
-            for figure, media, file in self._iter_thumb_figures()
-        ]
-        return images or None
+
+    def get_thumb_images(self) -> list[dict[str, str | None]] | None:
+        return list(self.iter_figures(thumbnails_only=True)) or None
