@@ -5,7 +5,7 @@ import gzip
 import json
 import sys
 import tarfile
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import nullcontext
 from pathlib import Path
 from typing import BinaryIO, TextIO
@@ -48,21 +48,27 @@ def _read_records(
             raise ValueError(f"{source}:{line_number}: {exc}") from exc
 
 
+def read_archive(stream: BinaryIO, source: str) -> Iterator[tuple[str, str | None, str | None]]:
+    """Read article records from a tar stream without extracting files."""
+    found = False
+    with tarfile.open(fileobj=stream, mode="r|*", stream=True) as archive:
+        for member in archive:
+            if not member.isfile() or not member.name.lower().endswith(RECORD_SUFFIXES):
+                continue
+            member_stream = archive.extractfile(member)
+            if member_stream is not None:
+                found = True
+                with member_stream:
+                    yield from _read_records(member_stream, f"{source}:{member.name}")
+    if not found:
+        raise ValueError(f"{source}: archive contains no NDJSON members")
+
+
 def _read_articles(path: Path) -> Iterator[tuple[str, str | None, str | None]]:
     name = path.name.lower()
     if name.endswith(ARCHIVE_SUFFIXES):
-        found = False
-        with tarfile.open(path, "r|*", stream=True) as archive:
-            for member in archive:
-                if not member.isfile() or not member.name.lower().endswith(RECORD_SUFFIXES):
-                    continue
-                stream = archive.extractfile(member)
-                if stream is not None:
-                    found = True
-                    with stream:
-                        yield from _read_records(stream, f"{path}:{member.name}")
-        if not found:
-            raise ValueError(f"{path}: archive contains no NDJSON members")
+        with path.open("rb") as stream:
+            yield from read_archive(stream, str(path))
     elif name.removesuffix(".gz").endswith(RECORD_SUFFIXES):
         opener = gzip.open if name.endswith(".gz") else open
         with opener(path, "rb") as stream:
@@ -73,22 +79,35 @@ def _read_articles(path: Path) -> Iterator[tuple[str, str | None, str | None]]:
         raise ValueError(f"{path}: expected a snapshot tarball, NDJSON shard, or HTML file")
 
 
+def write_articles(
+    articles: Iterable[tuple[str, str | None, str | None]],
+    output: TextIO,
+    *,
+    source: str,
+    thumbnails_only: bool = False,
+    progress: Callable[[int, int], None] | None = None,
+) -> int:
+    count = article_count = 0
+    for article_count, (html, title, abstract) in enumerate(articles, 1):
+        article = WikiHTML(html, title=title)
+        for figure in article.iter_figures(thumbnails_only=thumbnails_only, abstract=abstract):
+            output.write(json.dumps(figure, ensure_ascii=False) + "\n")
+            count += 1
+        if progress is not None:
+            progress(article_count, count)
+    if not article_count:
+        raise ValueError(f"{source}: no records with article_body.html")
+    return count
+
+
 def write_dataset(
     snapshots: Iterable[Path], output: TextIO, *, thumbnails_only: bool = False
 ) -> int:
     """Write one JSON object per figure and return the number of records."""
-    count = 0
-    for path in snapshots:
-        has_html = False
-        for html, title, abstract in _read_articles(path):
-            has_html = True
-            article = WikiHTML(html, title=title)
-            for figure in article.iter_figures(thumbnails_only=thumbnails_only, abstract=abstract):
-                output.write(json.dumps(figure, ensure_ascii=False) + "\n")
-                count += 1
-        if not has_html:
-            raise ValueError(f"{path}: no records with article_body.html")
-    return count
+    return sum(
+        write_articles(_read_articles(path), output, source=str(path), thumbnails_only=thumbnails_only)
+        for path in snapshots
+    )
 
 
 def main() -> None:

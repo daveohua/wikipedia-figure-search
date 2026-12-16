@@ -48,3 +48,19 @@ the article lead when present. Inline images are excluded. Use
 Without `-o`, data goes to stdout and the record count goes to stderr. `-o`
 creates a new file; the script won't overwrite an existing one. If a run
 fails, the output may contain records written before the error.
+
+### Download and export in one step
+
+```sh
+uv run wikipedia-figure-download enwiki_namespace_0 \
+  --api-base https://YOUR-WIKIMEDIA-PROXY \
+  -o enwiki-figures.ndjson.gz
+```
+
+Use a credential-injecting proxy with `--api-base`, or omit that option and
+use `--token-file /path/to/private-token` with the official API. The command
+streams the archive without storing a copy, reports progress on stderr, and
+only publishes the output path after a successful run. Choose `.ndjson` for
+plain output or `.ndjson.gz` for compressed output. To process a smaller unit
+or retry it independently, pass a chunk identifier such as
+`--chunk enwiki_namespace_0_chunk_0`.
