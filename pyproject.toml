@@ -15,6 +15,7 @@ dependencies = [
 wikipedia-figure-search = "wikipedia_figure_search:main"
 wikipedia-figure-render = "wikipedia_figure_search.render:main"
 wikipedia-figure-dataset = "wikipedia_figure_search.dataset:main"
+wikipedia-figure-download = "wikipedia_figure_search.download_snapshot:main"
 
 [project.optional-dependencies]
 render = [
