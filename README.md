@@ -64,3 +64,8 @@ only publishes the output path after a successful run. Choose `.ndjson` for
 plain output or `.ndjson.gz` for compressed output. To process a smaller unit
 or retry it independently, pass a chunk identifier such as
 `--chunk enwiki_namespace_0_chunk_0`.
+
+Both dataset commands accept `--workers N` to run figure extraction in `N`
+processes. Output remains in article order, and the reader keeps only a bounded
+number of batches in flight. The default is one worker; try two or more and
+measure on a representative input, since the archive reader still runs serially.

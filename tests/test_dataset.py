@@ -98,6 +98,18 @@ class TestDataset(unittest.TestCase):
             self.assertEqual(list(WikiHTML.iter_article_figures("<p>Just prose</p>")), [])
             soup.assert_not_called()
 
+    def test_parallel_rows_match_serial_and_keep_article_order(self):
+        with tempfile.TemporaryDirectory() as temp:
+            shard = Path(temp) / "shard.ndjson"
+            shard.write_bytes(b"".join(
+                article_line(name=f"Article {i}", abstract="Snapshot lead" if i % 2 else None)
+                for i in range(40)
+            ))
+            serial, parallel = io.StringIO(), io.StringIO()
+            self.assertEqual(write_dataset([shard], serial), 120)
+            self.assertEqual(write_dataset([shard], parallel, workers=2), 120)
+            self.assertEqual(parallel.getvalue(), serial.getvalue())
+
     def test_invalid_record_reports_member_and_line(self):
         with tempfile.TemporaryDirectory() as temp:
             archive_path = Path(temp) / "bad.tar.gz"

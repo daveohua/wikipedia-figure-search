@@ -6,8 +6,10 @@ from itertools import chain
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from bs4 import BeautifulSoup, SoupStrainer
+from bs4 import BeautifulSoup
 from bs4.element import Tag
+
+from wikipedia_figure_search._native_figures import iter_native_figures
 
 NS = {'': "http://www.mediawiki.org/xml/export-0.11/"}
 
@@ -48,14 +50,13 @@ class WikiText():
 
 
 _FIGURE_MARKUP = re.compile(r"<(?:figure|ul)(?=[\s/>])", re.IGNORECASE)
-_EXPORT_TAGS = SoupStrainer(["figure", "ul"])
 
 
 class WikiHTML:
     """Parse one Wikipedia article in Parsoid HTML format."""
 
     def __init__(self, html: str, *, title: str | None = None):
-        self._parse(self._decode(html), title=title, parser="html.parser")
+        self._parse(self._decode(html), title=title)
 
     @staticmethod
     def _decode(html: str) -> str:
@@ -70,9 +71,8 @@ class WikiHTML:
             html = json.loads(f'"{html.rstrip()}"')
         return html
 
-    def _parse(self, html: str, *, title: str | None, parser: str,
-               parse_only: SoupStrainer | None = None) -> None:
-        self._document = BeautifulSoup(html, parser, parse_only=parse_only)
+    def _parse(self, html: str, *, title: str | None) -> None:
+        self._document = BeautifulSoup(html, "html.parser")
         for node in self._document.select(
             'script, style, sup.reference, [typeof~="mw:Extension/ref"], .mw-ref'
         ):
@@ -89,11 +89,12 @@ class WikiHTML:
         if not _FIGURE_MARKUP.search(html):
             return
         if title is not None and abstract:
-            article = cls.__new__(cls)
-            # Keep the complete list markup: gallery items need their UL context.
-            article._parse(html, title=title, parser="lxml", parse_only=_EXPORT_TAGS)
-        else:
-            article = cls(html, title=title)
+            yield from iter_native_figures(
+                html, title=title, abstract=abstract, thumbnails_only=thumbnails_only,
+                file_name=cls._file_name,
+            )
+            return
+        article = cls(html, title=title)
         yield from article.iter_figures(thumbnails_only=thumbnails_only, abstract=abstract)
 
     @classmethod

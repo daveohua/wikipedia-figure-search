@@ -5,8 +5,12 @@ import gzip
 import json
 import sys
 import tarfile
+from collections import deque
 from collections.abc import Callable, Iterable, Iterator
+from concurrent.futures import ProcessPoolExecutor
 from contextlib import nullcontext
+from itertools import islice
+from multiprocessing import get_context
 from pathlib import Path
 from typing import BinaryIO, TextIO
 
@@ -79,21 +83,61 @@ def _read_articles(path: Path) -> Iterator[tuple[str, str | None, str | None]]:
         raise ValueError(f"{path}: expected a snapshot tarball, NDJSON shard, or HTML file")
 
 
+Article = tuple[str, str | None, str | None]
+
+
+def _encode_article(article: Article, thumbnails_only: bool) -> list[str]:
+    html, title, abstract = article
+    return [
+        json.dumps(figure, ensure_ascii=False) + "\n"
+        for figure in WikiHTML.iter_article_figures(
+            html, title=title, abstract=abstract, thumbnails_only=thumbnails_only
+        )
+    ]
+
+
+def _encode_batch(batch: list[Article], thumbnails_only: bool) -> list[list[str]]:
+    return [_encode_article(article, thumbnails_only) for article in batch]
+
+
+def _encoded_articles(
+    articles: Iterable[Article], thumbnails_only: bool, workers: int
+) -> Iterator[list[str]]:
+    if workers < 1:
+        raise ValueError("Worker count must be at least 1")
+    if workers == 1:
+        for article in articles:
+            yield _encode_article(article, thumbnails_only)
+        return
+    # Submit bounded batches and consume them in order, even if workers finish out of order.
+    with ProcessPoolExecutor(max_workers=workers, mp_context=get_context("spawn")) as pool:
+        remaining = iter(articles)
+        pending = deque()
+        try:
+            while batch := list(islice(remaining, 16)):
+                pending.append(pool.submit(_encode_batch, batch, thumbnails_only))
+                if len(pending) >= 2 * workers:
+                    yield from pending.popleft().result()
+            while pending:
+                yield from pending.popleft().result()
+        finally:
+            for future in pending:
+                future.cancel()
+
+
 def write_articles(
-    articles: Iterable[tuple[str, str | None, str | None]],
+    articles: Iterable[Article],
     output: TextIO,
     *,
     source: str,
     thumbnails_only: bool = False,
     progress: Callable[[int, int], None] | None = None,
+    workers: int = 1,
 ) -> int:
     count = article_count = 0
-    for article_count, (html, title, abstract) in enumerate(articles, 1):
-        for figure in WikiHTML.iter_article_figures(
-            html, title=title, abstract=abstract, thumbnails_only=thumbnails_only
-        ):
-            output.write(json.dumps(figure, ensure_ascii=False) + "\n")
-            count += 1
+    for article_count, lines in enumerate(_encoded_articles(articles, thumbnails_only, workers), 1):
+        output.writelines(lines)
+        count += len(lines)
         if progress is not None:
             progress(article_count, count)
     if not article_count:
@@ -102,11 +146,12 @@ def write_articles(
 
 
 def write_dataset(
-    snapshots: Iterable[Path], output: TextIO, *, thumbnails_only: bool = False
+    snapshots: Iterable[Path], output: TextIO, *, thumbnails_only: bool = False, workers: int = 1
 ) -> int:
     """Write one JSON object per figure and return the number of records."""
     return sum(
-        write_articles(_read_articles(path), output, source=str(path), thumbnails_only=thumbnails_only)
+        write_articles(_read_articles(path), output, source=str(path),
+                       thumbnails_only=thumbnails_only, workers=workers)
         for path in snapshots
     )
 
@@ -116,14 +161,17 @@ def main() -> None:
     parser.add_argument("snapshots", nargs="+", type=Path, metavar="SNAPSHOT")
     parser.add_argument("-o", "--output", type=Path, help="New NDJSON file (default: stdout)")
     parser.add_argument("--thumbnails-only", action="store_true", help="Exclude non-thumbnail figures")
+    parser.add_argument("--workers", type=int, default=1, help="Number of parser processes")
     args = parser.parse_args()
+    if args.workers < 1:
+        parser.error("--workers must be at least 1")
     try:
         destination = (
             args.output.open("x", encoding="utf-8", newline="\n")
             if args.output is not None else nullcontext(sys.stdout)
         )
         with destination as output:
-            count = write_dataset(args.snapshots, output, thumbnails_only=args.thumbnails_only)
+            count = write_dataset(args.snapshots, output, thumbnails_only=args.thumbnails_only, workers=args.workers)
     except (OSError, ValueError, EOFError, tarfile.TarError) as exc:
         parser.exit(1, f"{parser.prog}: {exc}\n")
     print(f"Wrote {count:,} figure records.", file=sys.stderr)
