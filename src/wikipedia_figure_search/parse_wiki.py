@@ -1,5 +1,11 @@
-import xml.etree.ElementTree as ET
+import json
 import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from bs4 import BeautifulSoup
+from bs4.element import Tag
 
 NS = {'': "http://www.mediawiki.org/xml/export-0.11/"}
 
@@ -37,3 +43,75 @@ class WikiText():
             return images
         elif not images:
             return None
+
+
+class WikiHTML:
+    """Parse one Wikipedia article in Parsoid HTML format."""
+
+    def __init__(self, html: str, *, title: str | None = None):
+        html = html.lstrip("\ufeff \t\r\n")
+        if html.startswith('"'):
+            html = json.loads(html)
+        elif re.match(
+            r'(?is)^(?:<!doctype\s+html>\\[rn]|(?:<!doctype\s+html>\s*)?<html\b[^>"\']*=\\")',
+            html,
+        ):
+            # Some exports contain JSON-escaped HTML without the outer quotes.
+            html = json.loads(f'"{html.rstrip()}"')
+        self._document = BeautifulSoup(html, "html.parser")
+        for node in self._document.select(
+            'script, style, sup.reference, [typeof~="mw:Extension/ref"], .mw-ref'
+        ):
+            node.decompose()
+        self.title = title if title is not None else self._text(self._document.title)
+
+    @classmethod
+    def from_file(cls, path: str | Path) -> "WikiHTML":
+        return cls(Path(path).read_text(encoding="utf-8"))
+
+    @staticmethod
+    def _text(node: Tag | None) -> str | None:
+        return " ".join(node.get_text().split()) if node is not None else None
+
+    @staticmethod
+    def _file_name(value: str) -> str | None:
+        if value.startswith("File:"):
+            value = f"./{value}"
+        try:
+            name = unquote(urlsplit(value).path.rsplit("/", 1)[-1])
+        except ValueError:
+            return None
+        if name.startswith("File:") and name != "File:":
+            return name.replace("_", " ")
+        return None
+
+    def get_abstract(self) -> str | None:
+        """Return the lead's prose as plain text, or None if it is absent."""
+        lead = self._document.select_one('section[data-mw-section-id="0"]')
+        if lead is None:
+            return None
+        paragraphs = [self._text(p) for p in lead.find_all("p", recursive=False)]
+        return "\n\n".join(text for text in paragraphs if text) or None
+
+    def get_thumb_images(self) -> list[dict[str, str | None]] | None:
+        abstract = self.get_abstract()
+        images = []
+        for figure in self._document.select(
+            'figure[typeof~="mw:File/Thumb"], figure[typeof~="mw:Image/Thumb"]'
+        ):
+            media = figure.find(["img", "video", "audio"])
+            if media is None:
+                continue
+            file = self._file_name(media.get("resource", ""))
+            if file is None:
+                link = figure.select_one(":scope > a.mw-file-description[href]")
+                file = self._file_name(link["href"]) if link is not None else None
+            if file is not None:
+                images.append({
+                    "title": self.title,
+                    "file": file,
+                    "caption": self._text(figure.find("figcaption", recursive=False)),
+                    "alt": media.get("alt"),
+                    "abstract": abstract,
+                })
+        return images or None
