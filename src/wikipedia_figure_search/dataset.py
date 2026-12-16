@@ -89,8 +89,9 @@ def write_articles(
 ) -> int:
     count = article_count = 0
     for article_count, (html, title, abstract) in enumerate(articles, 1):
-        article = WikiHTML(html, title=title)
-        for figure in article.iter_figures(thumbnails_only=thumbnails_only, abstract=abstract):
+        for figure in WikiHTML.iter_article_figures(
+            html, title=title, abstract=abstract, thumbnails_only=thumbnails_only
+        ):
             output.write(json.dumps(figure, ensure_ascii=False) + "\n")
             count += 1
         if progress is not None:

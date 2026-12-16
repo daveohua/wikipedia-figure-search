@@ -2,10 +2,11 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
+from itertools import chain
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, SoupStrainer
 from bs4.element import Tag
 
 NS = {'': "http://www.mediawiki.org/xml/export-0.11/"}
@@ -46,10 +47,18 @@ class WikiText():
             return None
 
 
+_FIGURE_MARKUP = re.compile(r"<(?:figure|ul)(?=[\s/>])", re.IGNORECASE)
+_EXPORT_TAGS = SoupStrainer(["figure", "ul"])
+
+
 class WikiHTML:
     """Parse one Wikipedia article in Parsoid HTML format."""
 
     def __init__(self, html: str, *, title: str | None = None):
+        self._parse(self._decode(html), title=title, parser="html.parser")
+
+    @staticmethod
+    def _decode(html: str) -> str:
         html = html.lstrip("\ufeff \t\r\n")
         if html.startswith('"'):
             html = json.loads(html)
@@ -59,12 +68,33 @@ class WikiHTML:
         ):
             # Some exports contain JSON-escaped HTML without the outer quotes.
             html = json.loads(f'"{html.rstrip()}"')
-        self._document = BeautifulSoup(html, "html.parser")
+        return html
+
+    def _parse(self, html: str, *, title: str | None, parser: str,
+               parse_only: SoupStrainer | None = None) -> None:
+        self._document = BeautifulSoup(html, parser, parse_only=parse_only)
         for node in self._document.select(
             'script, style, sup.reference, [typeof~="mw:Extension/ref"], .mw-ref'
         ):
             node.decompose()
         self.title = title if title is not None else self._text(self._document.title)
+
+    @classmethod
+    def iter_article_figures(
+        cls, html: str, *, title: str | None = None, abstract: str | None = None,
+        thumbnails_only: bool = False,
+    ) -> Iterator[dict[str, str | None]]:
+        """Export figure records without building the full tree when metadata is supplied."""
+        html = cls._decode(html)
+        if not _FIGURE_MARKUP.search(html):
+            return
+        if title is not None and abstract:
+            article = cls.__new__(cls)
+            # Keep the complete list markup: gallery items need their UL context.
+            article._parse(html, title=title, parser="lxml", parse_only=_EXPORT_TAGS)
+        else:
+            article = cls(html, title=title)
+        yield from article.iter_figures(thumbnails_only=thumbnails_only, abstract=abstract)
 
     @classmethod
     def from_file(cls, path: str | Path) -> "WikiHTML":
@@ -119,8 +149,12 @@ class WikiHTML:
         self, *, thumbnails_only: bool = False, abstract: str | None = None
     ) -> Iterator[dict[str, str | None]]:
         """Yield records for file-backed block figures and gallery items, in article order."""
+        figures = self._iter_figures(thumbnails_only=thumbnails_only)
+        first = next(figures, None)
+        if first is None:
+            return
         abstract = abstract or self.get_abstract()
-        for figure, media, file in self._iter_figures(thumbnails_only=thumbnails_only):
+        for figure, media, file in chain((first,), figures):
             caption = (
                 figure.find("figcaption", recursive=False) if figure.name == "figure"
                 else figure.select_one(".gallerytext")

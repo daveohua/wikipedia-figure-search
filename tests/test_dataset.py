@@ -5,8 +5,10 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from wikipedia_figure_search.dataset import write_dataset
+from wikipedia_figure_search.parse_wiki import WikiHTML
 
 ARTICLE = """
 <title>HTML title</title>
@@ -74,6 +76,27 @@ class TestDataset(unittest.TestCase):
         rows = [json.loads(line) for line in output.getvalue().splitlines()]
         self.assertEqual([row["title"] for row in rows], ["Snapshot article", "HTML title"])
         self.assertTrue(all(row["file"] == "File:Café.jpg" for row in rows))
+
+    def test_snapshot_fast_path_matches_full_parser(self):
+        # Include inline caption markup, refs, and a gallery with a nested figure.
+        html = ARTICLE.replace(
+            "Gallery caption.", '<i>Gallery</i> caption.<sup class="reference">[1]</sup>'
+        )
+        for raw in (html, json.dumps(html)):
+            for thumbnails_only in (False, True):
+                with self.subTest(escaped=raw != html, thumbnails_only=thumbnails_only):
+                    expected = list(WikiHTML(raw, title="Snapshot").iter_figures(
+                        abstract="From snapshot.", thumbnails_only=thumbnails_only
+                    ))
+                    self.assertEqual(list(WikiHTML.iter_article_figures(
+                        raw, title="Snapshot", abstract="From snapshot.",
+                        thumbnails_only=thumbnails_only,
+                    )), expected)
+
+    def test_article_without_candidates_skips_dom_parse(self):
+        with patch("wikipedia_figure_search.parse_wiki.BeautifulSoup") as soup:
+            self.assertEqual(list(WikiHTML.iter_article_figures("<p>Just prose</p>")), [])
+            soup.assert_not_called()
 
     def test_invalid_record_reports_member_and_line(self):
         with tempfile.TemporaryDirectory() as temp:
