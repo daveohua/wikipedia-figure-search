@@ -1,6 +1,7 @@
 import json
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -93,9 +94,7 @@ class WikiHTML:
         paragraphs = [self._text(p) for p in lead.find_all("p", recursive=False)]
         return "\n\n".join(text for text in paragraphs if text) or None
 
-    def get_thumb_images(self) -> list[dict[str, str | None]] | None:
-        abstract = self.get_abstract()
-        images = []
+    def _iter_thumb_figures(self) -> Iterator[tuple[Tag, Tag, str]]:
         for figure in self._document.select(
             'figure[typeof~="mw:File/Thumb"], figure[typeof~="mw:Image/Thumb"]'
         ):
@@ -107,11 +106,18 @@ class WikiHTML:
                 link = figure.select_one(":scope > a.mw-file-description[href]")
                 file = self._file_name(link["href"]) if link is not None else None
             if file is not None:
-                images.append({
-                    "title": self.title,
-                    "file": file,
-                    "caption": self._text(figure.find("figcaption", recursive=False)),
-                    "alt": media.get("alt"),
-                    "abstract": abstract,
-                })
+                yield figure, media, file
+
+    def get_thumb_images(self) -> list[dict[str, str | None]] | None:
+        abstract = self.get_abstract()
+        images = [
+            {
+                "title": self.title,
+                "file": file,
+                "caption": self._text(figure.find("figcaption", recursive=False)),
+                "alt": media.get("alt"),
+                "abstract": abstract,
+            }
+            for figure, media, file in self._iter_thumb_figures()
+        ]
         return images or None

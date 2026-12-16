@@ -15,3 +15,15 @@ markers removed. Missing fields are `None`; an explicitly empty `alt` stays
 empty. Articles with no identifiable thumbnails return `None`.
 
 Without `--html`, the command still reads Wikitext from `wiki.xml`.
+
+## Save a figure as a PNG
+
+```sh
+uv run --extra render playwright install chromium
+uv run --extra render wikipedia-figure-render article.html --index 1 -o figure.png
+```
+
+`--index` selects the thumbnail in article order (starting at 1), and defaults
+to the first. The script uses the thumbnail or video poster referenced by the
+article, so it needs access to Wikimedia's media servers. Chromium captures
+just the figure and caption, with a light Wikipedia Vector-style frame.
