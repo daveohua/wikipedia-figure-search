@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from bs4 import BeautifulSoup
+from lxml.html import document_fromstring
 
 from wikipedia_figure_search.parse_wiki import WikiHTML
 from wikipedia_figure_search.render import _figure_html, _media_url, _thumbnail_image, render_figure
@@ -21,10 +21,10 @@ class TestRender(unittest.TestCase):
     def test_figure_html_keeps_formatting_but_not_active_markup(self):
         figure, media, _ = next(WikiHTML(HTML)._iter_thumb_figures())
         html = _figure_html(figure, media, "data:image/png;base64,test", 200)
-        rendered = BeautifulSoup(html, "html.parser")
-        self.assertEqual(rendered.select_one("figcaption .wiki-link em").text, "Photo")
-        self.assertEqual(rendered.img["alt"], '"Photo"')
-        self.assertIn("border", rendered.style.string)
+        rendered = document_fromstring(html)
+        self.assertEqual(rendered.find(".//figcaption/span/em").text, "Photo")
+        self.assertEqual(rendered.find(".//img").get("alt"), '"Photo"')
+        self.assertIn("border", rendered.find(".//style").text)
         self.assertNotIn("alert(1)", html)
         self.assertNotIn("upload.wikimedia.org", html)
 
@@ -43,7 +43,7 @@ class TestRender(unittest.TestCase):
 
     def test_uses_2x_and_can_fall_back_to_original(self):
         _, media, _ = next(WikiHTML(HTML)._iter_thumb_figures())
-        src = media["src"]
+        src = media.get("src")
         with patch("wikipedia_figure_search.render._download_image", return_value="image") as get:
             self.assertEqual(_thumbnail_image(media, src), "image")
             get.assert_called_once_with("//upload.wikimedia.org/wikipedia/large.jpg")
