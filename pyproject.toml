@@ -14,6 +14,7 @@ dependencies = [
 [project.scripts]
 wikipedia-figure-search = "wikipedia_figure_search:main"
 wikipedia-figure-render = "wikipedia_figure_search.render:main"
+wikipedia-figure-dataset = "wikipedia_figure_search.dataset:main"
 
 [project.optional-dependencies]
 render = [

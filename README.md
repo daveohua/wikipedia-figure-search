@@ -27,3 +27,24 @@ uv run --extra render wikipedia-figure-render article.html --index 1 -o figure.p
 to the first. The script uses the thumbnail or video poster referenced by the
 article, so it needs access to Wikimedia's media servers. Chromium captures
 just the figure and caption, with a light Wikipedia Vector-style frame.
+
+## Export a Wikipedia HTML snapshot to NDJSON
+
+Download a Wikimedia Enterprise **HTML** snapshot (not an XML/Wikitext dump),
+then run:
+
+```sh
+uv run wikipedia-figure-dataset enwiki_namespace_0.tar.gz -o figures.ndjson
+```
+
+You can pass multiple snapshot chunks, extracted article NDJSON shards (plain
+or gzipped), or individual Parsoid `.html` files. The command reads one article
+at a time without unpacking the tarball to disk. It writes one UTF-8 JSON object
+per file-backed block figure or gallery item, including `title`, `file`,
+`caption`, `alt`, and `abstract`. The snapshot abstract takes precedence over
+the article lead when present. Inline images are excluded. Use
+`--thumbnails-only` to match `get_thumb_images()`.
+
+Without `-o`, data goes to stdout and the record count goes to stderr. `-o`
+creates a new file; the script won't overwrite an existing one. If a run
+fails, the output may contain records written before the error.
