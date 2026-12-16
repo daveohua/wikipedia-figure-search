@@ -81,5 +81,15 @@ class TestWikiHTML(unittest.TestCase):
         """
         self.assertIsNone(WikiHTML(html).get_thumb_images()[0]["abstract"])
 
+    def test_empty_document(self):
+        article = WikiHTML("\n")
+        self.assertIsNone(article.title)
+        self.assertIsNone(article.get_abstract())
+        self.assertIsNone(article.get_thumb_images())
+
+    def test_string_input_preserves_unicode_despite_declared_encoding(self):
+        article = WikiHTML('<meta charset="windows-1252"><title>Café 鹿</title>')
+        self.assertEqual(article.title, "Café 鹿")
+
     def test_no_thumbnails_returns_none(self):
         self.assertIsNone(WikiHTML('<p><img resource="./File:Inline.jpg"></p>').get_thumb_images())

@@ -6,10 +6,11 @@ from itertools import chain
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from bs4 import BeautifulSoup
-from bs4.element import Tag
+from lxml.html import HtmlElement
 
-from wikipedia_figure_search._native_figures import iter_native_figures
+from wikipedia_figure_search._native_figures import (
+    figure_caption, is_visible, iter_figure_nodes, parse_document, plain_text,
+)
 
 NS = {'': "http://www.mediawiki.org/xml/export-0.11/"}
 
@@ -56,7 +57,8 @@ class WikiHTML:
     """Parse one Wikipedia article in Parsoid HTML format."""
 
     def __init__(self, html: str, *, title: str | None = None):
-        self._parse(self._decode(html), title=title)
+        self._document = parse_document(self._decode(html))
+        self._title = title
 
     @staticmethod
     def _decode(html: str) -> str:
@@ -71,39 +73,29 @@ class WikiHTML:
             html = json.loads(f'"{html.rstrip()}"')
         return html
 
-    def _parse(self, html: str, *, title: str | None) -> None:
-        self._document = BeautifulSoup(html, "html.parser")
-        for node in self._document.select(
-            'script, style, sup.reference, [typeof~="mw:Extension/ref"], .mw-ref'
-        ):
-            node.decompose()
-        self.title = title if title is not None else self._text(self._document.title)
+    @property
+    def title(self) -> str | None:
+        if self._title is not None:
+            return self._title
+        return plain_text(next(self._document.iter("title"), None))
 
     @classmethod
     def iter_article_figures(
         cls, html: str, *, title: str | None = None, abstract: str | None = None,
         thumbnails_only: bool = False,
     ) -> Iterator[dict[str, str | None]]:
-        """Export figure records without building the full tree when metadata is supplied."""
+        """Skip parsing articles that cannot contain figures or galleries."""
         html = cls._decode(html)
         if not _FIGURE_MARKUP.search(html):
             return
-        if title is not None and abstract:
-            yield from iter_native_figures(
-                html, title=title, abstract=abstract, thumbnails_only=thumbnails_only,
-                file_name=cls._file_name,
-            )
-            return
-        article = cls(html, title=title)
+        article = cls.__new__(cls)
+        article._document = parse_document(html)
+        article._title = title
         yield from article.iter_figures(thumbnails_only=thumbnails_only, abstract=abstract)
 
     @classmethod
     def from_file(cls, path: str | Path) -> "WikiHTML":
         return cls(Path(path).read_text(encoding="utf-8"))
-
-    @staticmethod
-    def _text(node: Tag | None) -> str | None:
-        return " ".join(node.get_text().split()) if node is not None else None
 
     @staticmethod
     def _file_name(value: str) -> str | None:
@@ -119,32 +111,20 @@ class WikiHTML:
 
     def get_abstract(self) -> str | None:
         """Return the lead's prose as plain text, or None if it is absent."""
-        lead = self._document.select_one('section[data-mw-section-id="0"]')
+        lead = next(
+            (section for section in self._document.iter("section")
+             if section.get("data-mw-section-id") == "0" and is_visible(section)), None
+        )
         if lead is None:
             return None
-        paragraphs = [self._text(p) for p in lead.find_all("p", recursive=False)]
+        paragraphs = (plain_text(p) for p in lead.iterchildren("p") if is_visible(p, within=lead))
         return "\n\n".join(text for text in paragraphs if text) or None
 
-    def _iter_thumb_figures(self) -> Iterator[tuple[Tag, Tag, str]]:
+    def _iter_thumb_figures(self) -> Iterator[tuple[HtmlElement, HtmlElement, str]]:
         return self._iter_figures(thumbnails_only=True)
 
-    def _iter_figures(self, *, thumbnails_only: bool) -> Iterator[tuple[Tag, Tag, str]]:
-        selector = 'figure[typeof~="mw:File/Thumb"], figure[typeof~="mw:Image/Thumb"]'
-        if not thumbnails_only:
-            selector = "figure, ul.gallery > li.gallerybox"
-        for figure in self._document.select(selector):
-            if not thumbnails_only and figure.name == "figure" and figure.find_parent("li", class_="gallerybox"):
-                continue  # The gallery item represents this figure.
-            container = figure if figure.name == "figure" else figure.find("div", class_="thumb")
-            media = container.find(["img", "video", "audio"]) if container is not None else None
-            if media is None:
-                continue
-            file = self._file_name(media.get("resource", ""))
-            if file is None:
-                link = media.find_parent("a", class_="mw-file-description", href=True)
-                file = self._file_name(link["href"]) if link is not None else None
-            if file is not None:
-                yield figure, media, file
+    def _iter_figures(self, *, thumbnails_only: bool) -> Iterator[tuple[HtmlElement, HtmlElement, str]]:
+        return iter_figure_nodes(self._document, thumbnails_only=thumbnails_only, file_name=self._file_name)
 
     def iter_figures(
         self, *, thumbnails_only: bool = False, abstract: str | None = None
@@ -155,15 +135,12 @@ class WikiHTML:
         if first is None:
             return
         abstract = abstract or self.get_abstract()
+        title = self.title
         for figure, media, file in chain((first,), figures):
-            caption = (
-                figure.find("figcaption", recursive=False) if figure.name == "figure"
-                else figure.select_one(".gallerytext")
-            )
             yield {
-                "title": self.title,
+                "title": title,
                 "file": file,
-                "caption": self._text(caption),
+                "caption": plain_text(figure_caption(figure)),
                 "alt": media.get("alt"),
                 "abstract": abstract,
             }

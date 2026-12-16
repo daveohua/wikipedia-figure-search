@@ -8,7 +8,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from bs4 import NavigableString, Tag
+from lxml.html import HtmlElement
+
+from wikipedia_figure_search._native_figures import figure_caption, is_ignored
 
 from wikipedia_figure_search.parse_wiki import WikiHTML
 
@@ -57,7 +59,7 @@ def _download_image(src: str) -> str:
     return f"data:{mime};base64,{base64.b64encode(image).decode('ascii')}"
 
 
-def _thumbnail_image(media: Tag, src: str) -> str:
+def _thumbnail_image(media: HtmlElement, src: str) -> str:
     # Match the screenshot's 2x scale when Parsoid supplies a 2x rendition.
     high_res = re.search(r"(?:^|,)\s*(\S+)\s+2x(?=\s*(?:,|$))", media.get("srcset", ""))
     if high_res:
@@ -68,28 +70,28 @@ def _thumbnail_image(media: Tag, src: str) -> str:
     return _download_image(src)
 
 
-def _caption_html(node: Tag) -> str:
+def _caption_html(node: HtmlElement) -> str:
     """Keep common inline formatting without copying active markup or attributes."""
-    parts = []
-    for child in node.children:
-        if type(child) is NavigableString:
-            parts.append(escape(child))
-        elif isinstance(child, Tag):
-            if child.name == "br":
+    parts = [escape(node.text or "")]
+    for child in node:
+        if not is_ignored(child):
+            tag = child.tag
+            if tag == "br":
                 parts.append("<br>")
-                continue
-            content = _caption_html(child)
-            if child.name == "a":
-                parts.append(f'<span class="wiki-link">{content}</span>')
-            elif child.name in {"b", "strong", "i", "em", "sup", "sub", "small"}:
-                parts.append(f"<{child.name}>{content}</{child.name}>")
             else:
-                parts.append(content)
+                content = _caption_html(child)
+                if tag == "a":
+                    parts.append(f'<span class="wiki-link">{content}</span>')
+                elif tag in {"b", "strong", "i", "em", "sup", "sub", "small"}:
+                    parts.append(f"<{tag}>{content}</{tag}>")
+                else:
+                    parts.append(content)
+        parts.append(escape(child.tail or ""))
     return "".join(parts)
 
 
-def _figure_html(figure: Tag, media: Tag, data_url: str, width: int) -> str:
-    caption = figure.find("figcaption", recursive=False)
+def _figure_html(figure: HtmlElement, media: HtmlElement, data_url: str, width: int) -> str:
+    caption = figure_caption(figure)
     text = _caption_html(caption) if caption is not None else ""
     alt = escape(media.get("alt", ""))
     return f"""<!doctype html>
@@ -116,7 +118,7 @@ def render_figure(article: WikiHTML, output: Path, *, index: int = 1) -> str:
     if index > len(figures):
         raise ValueError(f"Thumbnail {index} does not exist; found {len(figures)}.")
     figure, media, file = figures[index - 1]
-    src = media.get("src") if media.name == "img" else media.get("poster")
+    src = media.get("src") if media.tag == "img" else media.get("poster")
     if not src:
         raise ValueError(f"{file} has no thumbnail image or video poster.")
 

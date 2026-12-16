@@ -77,7 +77,7 @@ class TestDataset(unittest.TestCase):
         self.assertEqual([row["title"] for row in rows], ["Snapshot article", "HTML title"])
         self.assertTrue(all(row["file"] == "File:Café.jpg" for row in rows))
 
-    def test_snapshot_fast_path_matches_full_parser(self):
+    def test_snapshot_export_matches_article_parser(self):
         # Include inline caption markup, refs, and a gallery with a nested figure.
         html = ARTICLE.replace(
             "Gallery caption.", '<i>Gallery</i> caption.<sup class="reference">[1]</sup>'
@@ -94,9 +94,9 @@ class TestDataset(unittest.TestCase):
                     )), expected)
 
     def test_article_without_candidates_skips_dom_parse(self):
-        with patch("wikipedia_figure_search.parse_wiki.BeautifulSoup") as soup:
+        with patch("wikipedia_figure_search.parse_wiki.parse_document") as parse:
             self.assertEqual(list(WikiHTML.iter_article_figures("<p>Just prose</p>")), [])
-            soup.assert_not_called()
+            parse.assert_not_called()
 
     def test_parallel_rows_match_serial_and_keep_article_order(self):
         with tempfile.TemporaryDirectory() as temp:
