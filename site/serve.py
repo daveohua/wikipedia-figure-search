@@ -13,6 +13,17 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 
+def feature_page(template, *, feedback=False, topic=False):
+    """Reveal opted-in placeholder controls; keep unfinished features hidden by default."""
+    for name, enabled in (('feedback', feedback), ('topic', topic)):
+        marker = f'data-feature="{name}" hidden'.encode()
+        if template.count(marker) != 1:
+            raise ValueError(f'Missing or duplicate feature marker: {name}')
+        if enabled:
+            template = template.replace(marker, f'data-feature="{name}"'.encode(), 1)
+    return template
+
+
 def figure_key(row):
     # Content IDs keep permalinks intact when index rows are reordered.
     content = json.dumps(row, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
@@ -75,6 +86,10 @@ def main():
     parser.add_argument('index', type=Path)
     parser.add_argument('--port', type=int, default=8000)
     parser.add_argument('--renderer', type=Path, required=True, help='Path to wikipedia-figure-render')
+    parser.add_argument('--show-feedback-controls', action='store_true',
+                        help='Show unfinished more/less feedback buttons')
+    parser.add_argument('--show-topic-controls', action='store_true',
+                        help='Show unfinished topic search controls')
     args = parser.parse_args()
     renderer = args.renderer.resolve()
     if not renderer.is_file():
@@ -97,6 +112,8 @@ def main():
         ('/site.js', 'site.js', 'text/javascript'),
     )}
 
+    assets['/'] = (feature_page(assets['/'][0], feedback=args.show_feedback_controls,
+                               topic=args.show_topic_controls), 'text/html')
     assets['/figure.css'] = (
         (here.parent / 'src' / 'wikipedia_figure_search' / 'figure.css').read_bytes(), 'text/css',
     )

@@ -13,3 +13,10 @@ python3 site/serve.py figures.json --port 8000 --renderer .venv/bin/wikipedia-fi
 
 Figure links are content-based and stay stable when the catalog is reordered,
 as long as the figure and its metadata are still present.
+
+## Unfinished controls
+
+The feedback buttons and topic form are hidden by default. To preview their
+placeholder UI, add `--show-feedback-controls` and/or `--show-topic-controls`
+to the server command. These flags only reveal the controls; they do not make
+feedback or topic search functional.

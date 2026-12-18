@@ -14,11 +14,11 @@
       </button>
       <button id="shuffle" type="button"><span class="shuffle-icon" aria-hidden="true">↻</span> Random figure</button>
     </div>
-    <div class="sidebar-tabs feedback-buttons" role="group" aria-label="Figure feedback (coming soon)">
+    <div class="sidebar-tabs feedback-buttons" role="group" aria-label="Figure feedback (coming soon)" data-feature="feedback" hidden>
       <button class="action feedback-more" type="button" aria-disabled="true" title="Coming soon">More like this</button>
       <button class="action feedback-less" type="button" aria-disabled="true" title="Coming soon">Less like this</button>
     </div>
-    <form id="topic-form" class="topic-form">
+    <form id="topic-form" class="topic-form" data-feature="topic" hidden>
       <label class="visually-hidden" for="topic-query">Find figures by topic</label>
       <textarea id="topic-query" rows="3" placeholder="books"></textarea>
       <button type="submit">GO</button>
