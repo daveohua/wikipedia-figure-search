@@ -1,0 +1,57 @@
+const node = (id) => document.getElementById(id);
+const button = node('shuffle');
+const seen = new Set();
+let displayedId;
+
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    const timer = setTimeout(() => {
+      image.onload = image.onerror = null;
+      image.removeAttribute('src');
+      reject(new Error('Image timed out'));
+    }, 5000);
+    image.onload = () => { clearTimeout(timer); resolve(image); };
+    image.onerror = () => { clearTimeout(timer); reject(new Error('Image unavailable')); };
+    image.src = url;
+  });
+}
+
+async function shuffle() {
+  button.disabled = true;
+  node('status').textContent = 'Finding a figure…';
+  try {
+    if (seen.size > 512) seen.clear();
+    for (let tries = 0; tries < 8; tries++) {
+      const response = await fetch('/api/random');
+      if (!response.ok) throw new Error('Could not load the catalog');
+      const figure = await response.json();
+      if (seen.has(figure.id) || figure.id === displayedId) continue;
+      seen.add(figure.id);
+      for (const [imageUrl, fileUrl] of figure.images) {
+        let image;
+        try { image = await loadImage(imageUrl); } catch { continue; }
+        image.alt = figure.alt || '';
+        node('image-mat').replaceChildren(image);
+        node('caption').textContent = figure.caption;
+        node('article').hidden = !figure.article;
+        if (figure.article) {
+          node('article').href = figure.article;
+          node('article').textContent = `${figure.title} ↗`;
+        }
+        node('file').href = fileUrl;
+        node('figure').hidden = false;
+        node('count').textContent = `${figure.count.toLocaleString()} figures in this sample`;
+        node('status').textContent = '';
+        displayedId = figure.id;
+        return;
+      }
+    }
+    node('status').textContent = 'Couldn’t load a new image. Try again.';
+  } catch {
+    node('status').textContent = 'Couldn’t load the catalog. Try again.';
+  } finally { button.disabled = false; }
+}
+
+button.addEventListener('click', shuffle);
+shuffle();

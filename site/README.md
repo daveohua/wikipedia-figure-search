@@ -1,0 +1,10 @@
+# Figure Shuffle
+
+A small browser for random captioned figures from an NDJSON export. It uses a
+sample index rather than loading the full snapshot into memory. Images are
+loaded from Wikimedia; the app links to the article and image credit page.
+
+```sh
+python3 site/build_index.py figures.ndjson.gz figures.json
+python3 site/serve.py figures.json --port 8000
+```
