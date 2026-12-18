@@ -1,8 +1,13 @@
 """Serve a random captioned figure from a local sample index."""
 import argparse
 import hashlib
+import html
 import json
 import random
+import re
+import subprocess
+import tempfile
+from threading import BoundedSemaphore
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, urlsplit
@@ -28,11 +33,34 @@ def figure_payload(row, index):
                 images=urls)
 
 
+def render_png(renderer, index, data, variant):
+    image, _ = data['images'][variant]
+    resource = './File:' + quote(data['filename'].replace(' ', '_'), safe='')
+    fragment = (
+        '<meta charset="utf-8"><figure typeof="mw:File/Thumb">'
+        f'<img resource="{resource}" src="{html.escape(image)}" width="330"'
+        f' alt="{html.escape(data["alt"] or "")}">'
+        f'<figcaption>{html.escape(data["caption"])}</figcaption></figure>'
+    )
+    with tempfile.TemporaryDirectory(prefix='figure-shuffle-') as directory:
+        source = Path(directory) / 'figure.html'
+        output = Path(directory) / f'wikipedia-figure-{index}.png'
+        source.write_text(fragment, encoding='utf-8')
+        subprocess.run([renderer, source, '-o', output], check=True, timeout=35,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return output.read_bytes(), output.name
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('index', type=Path)
     parser.add_argument('--port', type=int, default=8000)
+    parser.add_argument('--renderer', type=Path, required=True, help='Path to wikipedia-figure-render')
     args = parser.parse_args()
+    renderer = args.renderer.resolve()
+    if not renderer.is_file():
+        parser.error('Renderer executable not found')
+    render_slots = BoundedSemaphore(2)
     rows = json.loads(args.index.read_text(encoding='utf-8'))
     if not rows:
         parser.error('The figure index is empty')
@@ -49,7 +77,25 @@ def main():
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             path = urlsplit(self.path).path
-            if path == '/api/random':
+            download = re.fullmatch(r'/download/([0-9]{1,8})/([0-9])', path)
+            attachment = None
+            if download:
+                index, variant = map(int, download.groups())
+                if index >= len(rows):
+                    return self.send_error(404)
+                data = figure_payload(rows[index], index)
+                if variant >= len(data['images']):
+                    return self.send_error(404)
+                if not render_slots.acquire(blocking=False):
+                    return self.send_error(503, 'Renderer busy; please retry')
+                try:
+                    body, attachment = render_png(renderer, index, data, variant)
+                except (OSError, subprocess.SubprocessError):
+                    return self.send_error(502, 'Could not render this figure')
+                finally:
+                    render_slots.release()
+                mime = 'image/png'
+            elif path == '/api/random':
                 index = random.randrange(len(rows))
                 data = figure_payload(rows[index], index)
                 data['count'] = len(rows)
@@ -60,7 +106,9 @@ def main():
                 self.send_error(404)
                 return
             self.send_response(200)
-            self.send_header('Content-Type', f'{mime}; charset=utf-8')
+            self.send_header('Content-Type', mime if attachment else f'{mime}; charset=utf-8')
+            if attachment:
+                self.send_header('Content-Disposition', f'attachment; filename="{attachment}"')
             self.send_header('Content-Length', str(len(body)))
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')

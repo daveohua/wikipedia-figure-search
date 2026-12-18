@@ -6,5 +6,7 @@ loaded from Wikimedia; the app links to the article and image credit page.
 
 ```sh
 python3 site/build_index.py figures.ndjson.gz figures.json
-python3 site/serve.py figures.json --port 8000
+uv sync --extra render
+uv run --extra render playwright install chromium
+python3 site/serve.py figures.json --port 8000 --renderer .venv/bin/wikipedia-figure-render
 ```

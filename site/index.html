@@ -9,6 +9,11 @@
     <p id="status" role="status" aria-live="polite">Finding a figure…</p>
   </div>
   <div class="figure-view" id="figure-view" hidden>
+    <div class="figure-actions" aria-label="Figure actions">
+      <a id="download" class="action" download>Download PNG</a>
+      <a id="share-x" class="action" target="_blank" rel="noopener noreferrer">Share to X ↗</a>
+      <button id="add-arena" class="action" type="button">Add to Are.na</button>
+    </div>
     <figure class="wiki-thumbnail" typeof="mw:File/Thumb" id="figure">
       <div id="figure-image"></div>
       <figcaption dir="auto" tabindex="0"><svg class="magnify" width="15" height="11"
@@ -22,4 +27,15 @@
     </div>
   </div>
 </main>
+<dialog id="arena" aria-labelledby="arena-title">
+  <form method="dialog"><button class="dialog-close action" aria-label="Close">×</button></form>
+  <h2 id="arena-title">Add to Are.na</h2>
+  <p>Copy the image URL, then paste it into <strong>Add Block</strong> in your channel.</p>
+  <input id="arena-url" type="url" aria-label="Image URL" readonly>
+  <div class="figure-actions">
+    <button id="arena-copy" type="button" class="action">Copy image URL</button>
+    <a class="action" href="https://www.are.na/" target="_blank" rel="noopener noreferrer">Open Are.na ↗</a>
+  </div>
+  <p id="arena-status" role="status"></p>
+</dialog>
 </body></html>

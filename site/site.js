@@ -2,6 +2,7 @@ const node = (id) => document.getElementById(id);
 const button = node('shuffle');
 const seen = new Set();
 let displayedId;
+let currentImageUrl;
 
 function loadImage(url) {
   return new Promise((resolve, reject) => {
@@ -28,7 +29,7 @@ async function shuffle() {
       const figure = await response.json();
       if (seen.has(figure.id) || figure.id === displayedId) continue;
       seen.add(figure.id);
-      for (const [imageUrl, fileUrl] of figure.images) {
+      for (const [variant, [imageUrl, fileUrl]] of figure.images.entries()) {
         let image;
         try { image = await loadImage(imageUrl); } catch { continue; }
         image.alt = figure.alt || '';
@@ -40,6 +41,13 @@ async function shuffle() {
           node('article').textContent = `${figure.title} ↗`;
         }
         node('file').href = fileUrl;
+        node('download').href = `/download/${figure.id}/${variant}`;
+        const share = new URL('https://x.com/intent/tweet');
+        const caption = Array.from(figure.caption);
+        share.searchParams.set('text', caption.length > 100 ? `${caption.slice(0, 99).join('')}…` : figure.caption);
+        share.searchParams.set('url', fileUrl);
+        node('share-x').href = share.href;
+        currentImageUrl = imageUrl;
         node('figure-view').hidden = false;
         node('count').textContent = `${figure.count.toLocaleString()} figures in this sample`;
         node('status').textContent = '';
@@ -55,3 +63,41 @@ async function shuffle() {
 
 button.addEventListener('click', shuffle);
 shuffle();
+
+node('add-arena').addEventListener('click', () => {
+  node('arena-url').value = currentImageUrl;
+  node('arena-status').textContent = '';
+  node('arena').showModal();
+});
+node('arena-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(node('arena-url').value);
+    node('arena-status').textContent = 'Copied.';
+  } catch {
+    node('arena-url').select();
+    node('arena-status').textContent = 'Copy the selected URL.';
+  }
+});
+
+node('download').addEventListener('click', async (event) => {
+  event.preventDefault();
+  const control = event.currentTarget;
+  if (control.getAttribute('aria-disabled') === 'true') return;
+  control.setAttribute('aria-disabled', 'true');
+  control.textContent = 'Preparing PNG…';
+  try {
+    const response = await fetch(control.href);
+    if (!response.ok) throw new Error('Download failed');
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || 'wikipedia-figure.png';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch {
+    control.textContent = 'Retry download';
+  } finally {
+    if (control.textContent !== 'Retry download') control.textContent = 'Download PNG';
+    control.removeAttribute('aria-disabled');
+  }
+});
