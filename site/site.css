@@ -36,7 +36,7 @@ dialog::backdrop { background:#20212299; }
 dialog h2 { margin:0; font:1.5rem Georgia,serif; }
 dialog input { width:100%; margin-bottom:.65rem; padding:.35rem; font:inherit; }
 .dialog-close { float:right; }
-#arena-status { min-height:1.2em; margin:.4rem 0 0; }
+#arena-status, #x-status { min-height:1.2em; margin:.4rem 0 0; }
 .action[aria-pressed="true"] { background:#eaf3ff; border-color:#36c; }
 .action:disabled { cursor:default; }
 [hidden] { display:none !important; }
@@ -70,3 +70,5 @@ dialog input { width:100%; margin-bottom:.65rem; padding:.35rem; font:inherit; }
   .sidebar-open #sidebar-backdrop { display:block; position:fixed; inset:0; z-index:1;
                                    padding:0; border:0; border-radius:0; background:#20212288; }
 }
+
+#x-native { margin-top:.65rem; }

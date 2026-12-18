@@ -60,7 +60,7 @@ async function navigate(message, action) {
   }
 }
 
-function loadImage(url) {
+function loadImage(url, {cors = false} = {}) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     const timer = setTimeout(() => {
@@ -70,6 +70,7 @@ function loadImage(url) {
     }, 5000);
     image.onload = () => { clearTimeout(timer); resolve(image); };
     image.onerror = () => { clearTimeout(timer); reject(new Error('Image unavailable')); };
+    if (cors) image.crossOrigin = 'anonymous';
     image.src = url;
   });
 }
@@ -91,11 +92,6 @@ async function showFigure(figure, preferred) {
     }
     node('file').href = fileUrl;
     node('download').href = `/download/${figure.id}/${variant}`;
-    const share = new URL('https://x.com/intent/tweet');
-    const caption = Array.from(figure.caption);
-    share.searchParams.set('text', caption.length > 100 ? `${caption.slice(0, 99).join('')}…` : figure.caption);
-    share.searchParams.set('url', fileUrl);
-    node('share-x').href = share.href;
     node('figure-view').hidden = false;
     node('count').textContent = `${figure.count.toLocaleString()} figures in this sample`;
     return {figure, variant};
@@ -278,6 +274,81 @@ node('arena-copy').addEventListener('click', async () => {
   }
 });
 
+let xPhoto;
+let xRequest = 0;
+
+// Encode the photo itself, not the frame or a link preview. Rasterize SVGs too.
+async function photoFile(url) {
+  const image = await loadImage(url, {cors:true});
+  const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('Could not encode the photo');
+  return new File([blob], 'wikipedia-photo.png', {type:'image/png'});
+}
+
+node('share-x').addEventListener('click', async () => {
+  const entry = current();
+  if (!entry) return;
+  const {figure, variant} = entry;
+  const [imageUrl, fileUrl] = figure.images[variant];
+  const caption = Array.from(figure.caption);
+  const text = caption.length > 100 ? `${caption.slice(0, 99).join('')}…` : figure.caption;
+  const draft = new URL('https://x.com/intent/tweet');
+  draft.searchParams.set('text', text);
+  draft.searchParams.set('url', fileUrl);
+  node('x-compose').href = draft.href;
+  const request = ++xRequest;
+  xPhoto = null;
+  node('x-native').hidden = true;
+  node('x-copy').hidden = !navigator.clipboard?.write || !window.ClipboardItem;
+  node('x-copy').disabled = node('x-save').disabled = true;
+  node('x-status').textContent = 'Preparing photo…';
+  node('x-share').showModal();
+  try {
+    const photo = await photoFile(imageUrl);
+    if (request !== xRequest) return;
+    xPhoto = {files:[photo], text:`${text}\n${fileUrl}`};
+    node('x-copy').disabled = node('x-save').disabled = false;
+    node('x-native').hidden = !(navigator.share && navigator.canShare?.({files:[photo]}));
+    node('x-status').textContent = node('x-native').hidden ? 'Photo ready.' : 'Choose X if it appears in your share menu.';
+  } catch {
+    if (request === xRequest) node('x-status').textContent = 'Couldn’t prepare the photo. Close this dialog and try again.';
+  }
+});
+node('x-share').addEventListener('close', () => { xRequest++; xPhoto = null; });
+node('x-native').addEventListener('click', async () => {
+  if (!xPhoto) return;
+  try { await navigator.share(xPhoto); }
+  catch (error) {
+    if (error.name !== 'AbortError') node('x-status').textContent = 'Use Copy photo or Save photo instead.';
+  }
+});
+node('x-copy').addEventListener('click', async () => {
+  if (!xPhoto) return;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({'image/png':xPhoto.files[0]})]);
+    node('x-status').textContent = 'Photo copied. Open the X draft and paste it into the post.';
+  } catch { node('x-status').textContent = 'Couldn’t copy the photo. Save it and attach it in X instead.'; }
+});
+node('x-save').addEventListener('click', () => {
+  if (!xPhoto) return;
+  saveBlob(xPhoto.files[0], xPhoto.files[0].name);
+  node('x-status').textContent = 'Photo saved. Open the X draft and attach the file.';
+});
+
+function saveBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 node('download').addEventListener('click', async (event) => {
   event.preventDefault();
   const control = event.currentTarget;
@@ -287,12 +358,8 @@ node('download').addEventListener('click', async (event) => {
   try {
     const response = await fetch(control.href);
     if (!response.ok) throw new Error('Download failed');
-    const url = URL.createObjectURL(await response.blob());
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || 'wikipedia-figure.png';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    const filename = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || 'wikipedia-figure.png';
+    saveBlob(await response.blob(), filename);
   } catch {
     control.textContent = 'Retry download';
   } finally {
