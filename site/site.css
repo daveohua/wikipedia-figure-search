@@ -1,11 +1,14 @@
 :root { font:16px/1.5 system-ui,sans-serif; color:#202122; background:#f8f9fa; }
 * { box-sizing:border-box; }
 html, body { margin:0; overflow:hidden; }
-.layout { display:grid; grid-template-columns:clamp(220px, 25vw, 300px) minmax(0, 1fr);
-          height:100vh; height:100dvh; }
-main { width:min(100%, 42rem); min-height:0; margin-inline:auto;
+.layout { --rail-width:clamp(220px, 25vw, 300px); display:grid;
+          grid-template:minmax(0, 1fr) / minmax(0, 1fr); height:100vh; height:100dvh; }
+.sidebar, main { grid-area:1 / 1; }
+main { width:100%; min-height:0; min-width:0;
        padding:clamp(.25rem, 2dvh, 1rem) clamp(.4rem, 4vw, 1rem);
-       display:grid; grid-template-rows:auto minmax(0, 1fr); gap:clamp(.25rem, 2dvh, .9rem); }
+       display:grid; grid-template-rows:auto minmax(0, 1fr); }
+.controls { max-width:calc(100% - 2 * var(--rail-width)); justify-self:center; text-align:center; }
+
 button { font:inherit; font-weight:700; color:white; background:#36c; border:1px solid #36c; border-radius:3px; padding:.6rem 1rem; cursor:pointer; }
 button:hover { background:#2a4b8d; }
 button:disabled { opacity:.65; cursor:wait; }
@@ -13,9 +16,18 @@ button:disabled { opacity:.65; cursor:wait; }
 #count, #status { color:#54595d; font-size:.88rem; }
 #status { margin:.25rem 0 0; }
 #status:empty { display:none; }
-.figure-view:not([hidden]) { display:flex; flex-direction:column; gap:clamp(.25rem, 1.5dvh, .75rem); }
-.figure-view { width:min(100%, 340px); margin-inline:auto; min-height:0; }
-.figure-view .wiki-thumbnail { width:calc(100% - 2px); min-height:0; display:flex; flex-direction:column; }
+.figure-view:not([hidden]) { display:grid; }
+.figure-view { min-height:0; grid-template-rows:minmax(0, 1fr);
+               grid-template-columns:minmax(0,1fr) min(340px, calc(100% - 2 * var(--rail-width))) minmax(0,1fr);
+               align-items:center; }
+.figure-content { grid-column:2; grid-row:1; display:flex; flex-direction:column; min-width:0;
+                  max-height:100%; min-height:0; gap:clamp(.25rem, 1.5dvh, .75rem); }
+.figure-content .wiki-thumbnail { width:calc(100% - 2px); min-height:0; display:flex; flex-direction:column; }
+.figure-view > .figure-actions { grid-column:3; grid-row:1; flex-flow:column nowrap;
+                                 align-items:flex-start; justify-self:start; min-width:0;
+                                 max-width:100%; max-height:100%; overflow:auto; padding:.22rem;
+                                 margin-inline-start:clamp(.35rem, 2vw, 1.15rem); }
+.figure-view > .figure-actions .action { max-width:100%; text-align:left; overflow-wrap:anywhere; }
 #figure-image { display:grid; grid-template-rows:minmax(0, 1fr); place-items:center;
                 min-height:0; overflow:hidden; }
 #figure-image img { width:auto; max-width:calc(100% - 6px); max-height:calc(100% - 6px); object-fit:contain; }
@@ -39,7 +51,7 @@ dialog input { width:100%; margin-bottom:.65rem; padding:.35rem; font:inherit; }
 .action[aria-pressed="true"] { background:#eaf3ff; border-color:#36c; }
 .action:disabled { cursor:default; }
 [hidden] { display:none !important; }
-.sidebar { display:flex; flex-direction:column; min-height:0; gap:.65rem; padding:.85rem;
+.sidebar { z-index:1; width:var(--rail-width); display:flex; flex-direction:column; min-height:0; gap:.65rem; padding:.85rem;
            border-right:1px solid #c8ccd1; background:white; }
 .sidebar-header, .sidebar-tabs { display:flex; gap:.4rem; }
 .sidebar-header #shuffle { flex:1; }
@@ -61,8 +73,14 @@ dialog input { width:100%; margin-bottom:.65rem; padding:.35rem; font:inherit; }
                   overflow:hidden; font-weight:400; color:#54595d; }
 .remove-saved { font-size:.9rem; line-height:1; }
 
-@media (max-width:640px) {
-  .layout { grid-template-columns:clamp(92px, 28vw, 165px) minmax(0,1fr); }
+@media (max-width:720px) {
+  .layout { --rail-width:clamp(82px, 25vw, 165px); }
+  main { padding-inline:calc(var(--rail-width) + .4rem) .4rem; }
+  .controls { max-width:100%; }
+  .figure-view { grid-template-columns:minmax(0, 1fr) clamp(72px, 21vw, 110px); gap:.3rem; }
+  .figure-content { grid-column:1; width:min(100%, 340px); justify-self:center; }
+  .figure-view > .figure-actions { grid-column:2; margin-inline-start:0; padding:.2rem; }
+  .figure-view > .figure-actions .action { font-size:.73rem; padding:.23rem .26rem; }
   .sidebar { padding:.4rem; gap:.4rem; }
   .sidebar-header #shuffle { padding:.35rem .2rem; font-size:.8rem; line-height:1.25; }
   .sidebar-tabs { flex-wrap:wrap; gap:.2rem; }

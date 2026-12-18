@@ -26,25 +26,27 @@
     <div class="controls">
       <p id="status" role="status" aria-live="polite">Finding a figure…</p>
     </div>
-  <div class="figure-view" id="figure-view" hidden>
-    <div class="figure-actions" aria-label="Figure actions">
-      <button id="favorite" class="action" type="button" aria-pressed="false">☆ Favorite</button>
-      <a id="download" class="action" download>Download PNG</a>
-      <a id="share-x" class="action" target="_blank" rel="noopener noreferrer">Share to X ↗</a>
-      <button id="add-arena" class="action" type="button">Add to Are.na</button>
+    <div class="figure-view" id="figure-view" hidden>
+      <div class="figure-content">
+        <figure class="wiki-thumbnail" typeof="mw:File/Thumb" id="figure">
+          <div id="figure-image"></div>
+          <figcaption dir="auto" tabindex="0"><svg class="magnify" width="15" height="11"
+            viewBox="0 0 15 11" aria-hidden="true"><path fill="none" stroke="currentColor"
+            d="M.5 2.5h10v8h-10z M4.5 1.5v-1h10v7h-3"/><path fill="currentColor"
+            d="M6 4h3v3H8V6L5 9 4 8l3-3H6z"/></svg><span id="caption"></span></figcaption>
+        </figure>
+        <div class="sources" tabindex="0" role="group" aria-label="Figure sources">
+          <div id="article-source"><strong>Article:</strong> <a id="article" target="_blank" rel="noopener noreferrer"></a></div>
+          <div><strong>Credits:</strong> <a id="file" target="_blank" rel="noopener noreferrer">Image source and license ↗</a></div>
+        </div>
+      </div>
+      <div class="figure-actions" aria-label="Figure actions">
+        <button id="favorite" class="action" type="button" aria-pressed="false">☆ Favorite</button>
+        <a id="download" class="action" download>Download PNG</a>
+        <a id="share-x" class="action" target="_blank" rel="noopener noreferrer">Share to X ↗</a>
+        <button id="add-arena" class="action" type="button">Add to Are.na</button>
+      </div>
     </div>
-    <figure class="wiki-thumbnail" typeof="mw:File/Thumb" id="figure">
-      <div id="figure-image"></div>
-      <figcaption dir="auto" tabindex="0"><svg class="magnify" width="15" height="11"
-        viewBox="0 0 15 11" aria-hidden="true"><path fill="none" stroke="currentColor"
-        d="M.5 2.5h10v8h-10z M4.5 1.5v-1h10v7h-3"/><path fill="currentColor"
-        d="M6 4h3v3H8V6L5 9 4 8l3-3H6z"/></svg><span id="caption"></span></figcaption>
-    </figure>
-    <div class="sources" tabindex="0" role="group" aria-label="Figure sources">
-      <div id="article-source"><strong>Article:</strong> <a id="article" target="_blank" rel="noopener noreferrer"></a></div>
-      <div><strong>Credits:</strong> <a id="file" target="_blank" rel="noopener noreferrer">Image source and license ↗</a></div>
-    </div>
-  </div>
   </main>
 </div>
 <dialog id="arena" aria-labelledby="arena-title">
