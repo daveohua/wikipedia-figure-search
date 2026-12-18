@@ -64,6 +64,15 @@ dialog h2 { margin:0; font:1.5rem Georgia,serif; }
 .feedback-buttons .action { color:white; cursor:default; opacity:1; }
 .feedback-buttons .feedback-more, .feedback-buttons .feedback-more:hover { background:#b32424; border-color:#b32424; }
 .feedback-buttons .feedback-less, .feedback-buttons .feedback-less:hover { background:#14823b; border-color:#14823b; }
+.visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
+                   clip:rect(0, 0, 0, 0); white-space:nowrap; border:0; }
+.topic-form { display:grid; gap:.4rem; }
+.topic-form textarea { display:block; width:100%; min-width:0; resize:vertical; padding:.4rem;
+                       font:inherit; font-size:.78rem; line-height:1.3; color:#202122;
+                       background:#fff; border:1px solid #a2a9b1; border-radius:3px; }
+.topic-form textarea::placeholder { color:#72777d; opacity:1; }
+.topic-form button { padding:.3rem .4rem; font-size:.78rem; }
+#topic-status { margin:0; font-size:.75rem; color:#54595d; }
 .sidebar-panel { flex:1; min-height:0; overflow:auto; padding:.18rem; }
 .sidebar #count, .empty { margin:0; color:#54595d; font-size:.8rem; }
 .nav-list { margin:0; padding:0; list-style:none; }

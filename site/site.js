@@ -244,6 +244,20 @@ window.addEventListener('storage', event => {
   refreshControls();
 });
 
+const topicQuery = node('topic-query');
+const topicPrompts = ['books', 'love', 'what is the meaning of life', 'the Haitian revolution'];
+let topicPromptIndex = 0;
+setInterval(() => {
+  if (!topicQuery.value && document.activeElement !== topicQuery) {
+    topicPromptIndex = (topicPromptIndex + 1) % topicPrompts.length;
+    topicQuery.placeholder = topicPrompts[topicPromptIndex];
+  }
+}, 3000);
+node('topic-form').addEventListener('submit', event => {
+  event.preventDefault();
+  node('topic-status').hidden = false;
+});
+
 const info = node('info');
 node('open-info').addEventListener('click', () => info.showModal());
 info.addEventListener('close', () => node('open-info').focus({preventScroll:true}));

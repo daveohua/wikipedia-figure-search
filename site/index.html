@@ -18,6 +18,12 @@
       <button class="action feedback-more" type="button" aria-disabled="true" title="Coming soon">More like this</button>
       <button class="action feedback-less" type="button" aria-disabled="true" title="Coming soon">Less like this</button>
     </div>
+    <form id="topic-form" class="topic-form">
+      <label class="visually-hidden" for="topic-query">Find figures by topic</label>
+      <textarea id="topic-query" rows="3" placeholder="books"></textarea>
+      <button type="submit">GO</button>
+      <p id="topic-status" role="status" hidden>Topic search is coming soon.</p>
+    </form>
     <nav class="sidebar-tabs" aria-label="Figure lists">
       <button id="open-history" class="action" type="button" aria-pressed="true" aria-controls="history-panel">History</button>
       <button id="open-saved" class="action" type="button" aria-pressed="false" aria-controls="saved-panel">Saved (0)</button>
