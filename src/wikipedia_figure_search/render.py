@@ -20,17 +20,7 @@ MEDIA_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+
 
 # Standalone light Vector thumbnail rules, modeled on MediaWiki's
 # mediawiki.skinning/content.media-common.less and content.media-screen.less.
-FIGURE_CSS = """
-    body { margin: 0; background: #fff; font: 16px sans-serif; }
-    figure { box-sizing: content-box; margin: 0; border: 1px solid #c8ccd1;
-             background: #f8f9fa; color: #202122; }
-    img { display: block; box-sizing: border-box; width: calc(100% - 6px);
-          height: auto; border: 1px solid #c8ccd1; margin: 3px; background: white; }
-    figcaption { font-size: 88.4%; line-height: 1.4; padding: 0 6px 6px;
-                 overflow-wrap: anywhere; text-align: start; }
-    .wiki-link { color: #36c; }
-    .magnify { float: inline-end; margin-inline-start: 3px; }
-"""
+FIGURE_CSS = Path(__file__).with_name("figure.css").read_text(encoding="utf-8")
 
 
 def _media_url(src: str) -> str:
@@ -98,8 +88,9 @@ def _figure_html(figure: HtmlElement, media: HtmlElement, data_url: str, width: 
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
-<style>{FIGURE_CSS}</style>
-<figure typeof="mw:File/Thumb" style="width: {width + 8}px">
+<style>body {{ margin: 0; background: #fff; }}
+{FIGURE_CSS}</style>
+<figure class="wiki-thumbnail" typeof="mw:File/Thumb" style="width: {width + 8}px">
   <img src="{escape(data_url)}" alt="{alt}">
   <figcaption dir="auto"><svg class="magnify" width="15" height="11"
     viewBox="0 0 15 11" aria-hidden="true"><path fill="none" stroke="currentColor"
