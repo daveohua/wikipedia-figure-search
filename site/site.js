@@ -17,17 +17,6 @@ function readFavorites() {
 function favoriteKey({figure, variant}) { return figure.images[variant][1]; }
 function current() { return history[position]; }
 
-const narrowScreen = window.matchMedia('(max-width: 640px)');
-
-function setSidebar(open) {
-  const mobile = narrowScreen.matches;
-  const drawerOpen = mobile && open;
-  node('layout').classList.toggle('sidebar-open', drawerOpen);
-  node('browse').setAttribute('aria-expanded', String(drawerOpen));
-  node('sidebar').inert = mobile && !drawerOpen;
-  node('viewer').inert = drawerOpen;
-}
-
 function selectPanel(name) {
   for (const panel of ['history', 'saved']) {
     node(`open-${panel}`).setAttribute('aria-pressed', String(panel === name));
@@ -37,7 +26,6 @@ function selectPanel(name) {
 
 function refreshControls() {
   button.disabled = busy;
-  node('mobile-shuffle').disabled = busy;
   node('open-saved').textContent = `Saved (${favorites.size})`;
   const saved = current() && favorites.has(favoriteKey(current()));
   node('favorite').setAttribute('aria-pressed', String(Boolean(saved)));
@@ -195,8 +183,7 @@ function renderHistory() {
   const items = history.map((entry, index) => {
     const item = document.createElement('li');
     const open = listButton(entry, async () => {
-      const restoreFocus = !narrowScreen.matches && document.activeElement === open;
-      closeMobileSidebar();
+      const restoreFocus = document.activeElement === open;
       await openHistory(index);
       if (restoreFocus) node('history-list').querySelector(`[data-history-index="${index}"]`)?.focus({preventScroll:true});
     });
@@ -214,7 +201,6 @@ function renderSaved() {
     const {figure} = entry;
     const item = document.createElement('li');
     const open = listButton(entry, () => {
-      closeMobileSidebar();
       navigate('Opening saved figure…', async () => {
         if (current() && favoriteKey(current()) === favoriteKey(entry)) return;
         const loaded = await showFigure(figure, entry.variant);
@@ -241,28 +227,10 @@ function renderSaved() {
 
 function renderLists() { renderHistory(); renderSaved(); }
 
-function closeMobileSidebar() {
-  if (!node('layout').classList.contains('sidebar-open')) return;
-  setSidebar(false);
-  node('browse').focus();
-}
-
-function shuffleFromSidebar() {
-  closeMobileSidebar();
+button.addEventListener('click', () => {
   selectPanel('history');
-  return shuffle();
-}
-
-button.addEventListener('click', shuffleFromSidebar);
-node('mobile-shuffle').addEventListener('click', shuffleFromSidebar);
-node('browse').addEventListener('click', () => {
-  setSidebar(true);
-  node('close-sidebar').focus();
+  shuffle();
 });
-node('close-sidebar').addEventListener('click', closeMobileSidebar);
-node('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
-window.addEventListener('keydown', event => { if (event.key === 'Escape') closeMobileSidebar(); });
-narrowScreen.addEventListener('change', () => setSidebar(false));
 node('open-history').addEventListener('click', () => selectPanel('history'));
 node('open-saved').addEventListener('click', () => selectPanel('saved'));
 node('favorite').addEventListener('click', () => { if (!busy) toggleFavorite(current()); });
@@ -312,7 +280,6 @@ node('download').addEventListener('click', async (event) => {
   }
 });
 
-setSidebar(false);
 renderLists();
 refreshControls();
 const linkedFigure = /^\/figure\/[a-f0-9]{24}$/.test(location.pathname);
