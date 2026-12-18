@@ -42,6 +42,10 @@ def main():
         ('/site.js', 'site.js', 'text/javascript'),
     )}
 
+    assets['/figure.css'] = (
+        (here.parent / 'src' / 'wikipedia_figure_search' / 'figure.css').read_bytes(), 'text/css',
+    )
+
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             path = urlsplit(self.path).path

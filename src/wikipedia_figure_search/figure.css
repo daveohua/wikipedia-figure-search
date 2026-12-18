@@ -1,0 +1,9 @@
+/* Light Vector thumbnail styling shared by PNG rendering and Figure Shuffle. */
+.wiki-thumbnail { box-sizing: content-box; margin: 0; border: 1px solid #c8ccd1;
+                  background: #f8f9fa; color: #202122; font: 16px sans-serif; }
+.wiki-thumbnail img { display: block; box-sizing: border-box; width: calc(100% - 6px);
+                      height: auto; border: 1px solid #c8ccd1; margin: 3px; background: white; }
+.wiki-thumbnail figcaption { font-size: 88.4%; line-height: 1.4; padding: 0 6px 6px;
+                             overflow-wrap: anywhere; text-align: start; }
+.wiki-thumbnail .wiki-link { color: #36c; }
+.wiki-thumbnail .magnify { float: inline-end; margin-inline-start: 3px; }

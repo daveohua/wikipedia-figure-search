@@ -32,15 +32,15 @@ async function shuffle() {
         let image;
         try { image = await loadImage(imageUrl); } catch { continue; }
         image.alt = figure.alt || '';
-        node('image-mat').replaceChildren(image);
+        node('figure-image').replaceChildren(image);
         node('caption').textContent = figure.caption;
-        node('article').hidden = !figure.article;
+        node('article-source').hidden = !figure.article;
         if (figure.article) {
           node('article').href = figure.article;
           node('article').textContent = `${figure.title} ↗`;
         }
         node('file').href = fileUrl;
-        node('figure').hidden = false;
+        node('figure-view').hidden = false;
         node('count').textContent = `${figure.count.toLocaleString()} figures in this sample`;
         node('status').textContent = '';
         displayedId = figure.id;
