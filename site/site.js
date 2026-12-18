@@ -17,15 +17,32 @@ function readFavorites() {
 function favoriteKey({figure, variant}) { return figure.images[variant][1]; }
 function current() { return history[position]; }
 
+const narrowScreen = window.matchMedia('(max-width: 640px)');
+
+function setSidebar(open) {
+  const mobile = narrowScreen.matches;
+  const drawerOpen = mobile && open;
+  node('layout').classList.toggle('sidebar-open', drawerOpen);
+  node('browse').setAttribute('aria-expanded', String(drawerOpen));
+  node('sidebar').inert = mobile && !drawerOpen;
+  node('viewer').inert = drawerOpen;
+}
+
+function selectPanel(name) {
+  for (const panel of ['history', 'saved']) {
+    node(`open-${panel}`).setAttribute('aria-pressed', String(panel === name));
+    node(`${panel}-panel`).hidden = panel !== name;
+  }
+}
+
 function refreshControls() {
   button.disabled = busy;
-  node('back').disabled = busy || position < 1;
-  node('forward').disabled = busy || position >= history.length - 1;
-  node('open-saved').disabled = busy;
+  node('mobile-shuffle').disabled = busy;
   node('open-saved').textContent = `Saved (${favorites.size})`;
   const saved = current() && favorites.has(favoriteKey(current()));
   node('favorite').setAttribute('aria-pressed', String(Boolean(saved)));
   node('favorite').textContent = saved ? '★ Favorited' : '☆ Favorite';
+  for (const control of node('sidebar').querySelectorAll('.nav-list button')) control.disabled = busy;
 }
 
 async function navigate(message, action) {
@@ -87,9 +104,10 @@ async function showFigure(figure, preferred) {
 }
 
 function pushFigure(entry) {
-  history.splice(position + 1, history.length, entry);
+  history.push(entry);
   if (history.length > 128) history.shift();
   position = history.length - 1;
+  renderLists();
 }
 
 function shuffle() {
@@ -108,15 +126,15 @@ function shuffle() {
   });
 }
 
-function step(offset) {
-  const target = position + offset;
-  if (!history[target]) return;
+function openHistory(target) {
+  if (!history[target] || target === position) return;
   return navigate('Loading figure…', async () => {
     const {figure, variant} = history[target];
     const entry = await showFigure(figure, variant);
     if (!entry) return 'This image is unavailable.';
     history[target] = entry;
     position = target;
+    renderLists();
   });
 }
 
@@ -130,22 +148,62 @@ function toggleFavorite(entry, status = node('status')) {
     localStorage.setItem(storageKey, JSON.stringify([...next.values()]));
     favorites = next;
     status.textContent = next.has(key) ? 'Saved in this browser.' : 'Removed from favorites.';
+    renderSaved();
   } catch {
     status.textContent = 'Couldn’t update favorites in this browser.';
   }
   refreshControls();
 }
 
+function listButton({figure, variant}, open) {
+  const control = document.createElement('button');
+  control.type = 'button';
+  control.className = 'action nav-item';
+  const title = document.createElement('strong');
+  title.textContent = figure.title || figure.filename;
+  const caption = document.createElement('span');
+  caption.textContent = figure.caption;
+  const thumbnail = document.createElement('span');
+  thumbnail.className = 'nav-thumbnail';
+  const image = document.createElement('img');
+  image.alt = '';
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.src = figure.images[variant][0];
+  image.addEventListener('error', () => image.remove(), {once:true});
+  thumbnail.append(image);
+  const label = document.createElement('span');
+  label.className = 'nav-label';
+  label.append(title, caption);
+  control.append(thumbnail, label);
+  control.addEventListener('click', open);
+  return control;
+}
+
+function renderHistory() {
+  const items = history.map((entry, index) => {
+    const item = document.createElement('li');
+    const open = listButton(entry, async () => {
+      const restoreFocus = !narrowScreen.matches && document.activeElement === open;
+      closeMobileSidebar();
+      await openHistory(index);
+      if (restoreFocus) node('history-list').querySelector(`[data-history-index="${index}"]`)?.focus({preventScroll:true});
+    });
+    open.dataset.historyIndex = index;
+    if (index === position) open.setAttribute('aria-current', 'true');
+    item.append(open);
+    return item;
+  }).reverse();
+  node('history-list').replaceChildren(...items);
+  node('history-empty').hidden = items.length > 0;
+}
+
 function renderSaved() {
   const items = [...favorites.values()].reverse().map(entry => {
     const {figure} = entry;
     const item = document.createElement('li');
-    const open = document.createElement('button');
-    open.type = 'button';
-    open.className = 'action saved-open';
-    open.textContent = figure.title ? `${figure.title} — ${figure.caption}` : figure.caption;
-    open.addEventListener('click', () => {
-      node('saved').close();
+    const open = listButton(entry, () => {
+      closeMobileSidebar();
       navigate('Opening saved figure…', async () => {
         if (current() && favoriteKey(current()) === favoriteKey(entry)) return;
         const loaded = await showFigure(figure, entry.variant);
@@ -153,17 +211,15 @@ function renderSaved() {
         pushFigure(loaded);
       });
     });
+    if (current() && favoriteKey(current()) === favoriteKey(entry)) open.setAttribute('aria-current', 'true');
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'action';
-    remove.textContent = 'Remove';
+    remove.className = 'action remove-saved';
+    remove.textContent = '×';
     remove.setAttribute('aria-label', `Remove favorite: ${figure.title || figure.filename}`);
     remove.addEventListener('click', () => {
-      toggleFavorite(entry, node('saved-status'));
-      if (!favorites.has(favoriteKey(entry))) {
-        renderSaved();
-        (node('saved-list').querySelector('button') || node('saved').querySelector('button')).focus();
-      }
+      toggleFavorite(entry);
+      (node('saved-list').querySelector('button') || node('open-saved')).focus();
     });
     item.append(open, remove);
     return item;
@@ -172,20 +228,38 @@ function renderSaved() {
   node('saved-empty').hidden = items.length > 0;
 }
 
-button.addEventListener('click', shuffle);
-node('back').addEventListener('click', () => step(-1));
-node('forward').addEventListener('click', () => step(1));
-node('favorite').addEventListener('click', () => { if (!busy) toggleFavorite(current()); });
-node('open-saved').addEventListener('click', () => {
-  node('saved-status').textContent = '';
-  renderSaved();
-  node('saved').showModal();
+function renderLists() { renderHistory(); renderSaved(); }
+
+function closeMobileSidebar() {
+  if (!node('layout').classList.contains('sidebar-open')) return;
+  setSidebar(false);
+  node('browse').focus();
+}
+
+function shuffleFromSidebar() {
+  closeMobileSidebar();
+  selectPanel('history');
+  return shuffle();
+}
+
+button.addEventListener('click', shuffleFromSidebar);
+node('mobile-shuffle').addEventListener('click', shuffleFromSidebar);
+node('browse').addEventListener('click', () => {
+  setSidebar(true);
+  node('close-sidebar').focus();
 });
+node('close-sidebar').addEventListener('click', closeMobileSidebar);
+node('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
+window.addEventListener('keydown', event => { if (event.key === 'Escape') closeMobileSidebar(); });
+narrowScreen.addEventListener('change', () => setSidebar(false));
+node('open-history').addEventListener('click', () => selectPanel('history'));
+node('open-saved').addEventListener('click', () => selectPanel('saved'));
+node('favorite').addEventListener('click', () => { if (!busy) toggleFavorite(current()); });
 window.addEventListener('storage', event => {
   if (event.key !== storageKey && event.key !== null) return;
   favorites = readFavorites();
+  renderSaved();
   refreshControls();
-  if (node('saved').open) renderSaved();
 });
 
 node('add-arena').addEventListener('click', () => {
@@ -227,5 +301,7 @@ node('download').addEventListener('click', async (event) => {
   }
 });
 
+setSidebar(false);
+renderLists();
 refreshControls();
 shuffle();
