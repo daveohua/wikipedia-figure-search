@@ -52,12 +52,26 @@
 <dialog id="arena" aria-labelledby="arena-title">
   <form method="dialog"><button class="dialog-close action" aria-label="Close">×</button></form>
   <h2 id="arena-title">Add to Are.na</h2>
-  <p>Copy the image URL, then paste it into <strong>Add Block</strong> in your channel.</p>
+  <p id="arena-status" role="status"></p>
+  <button id="arena-connect" class="action" type="button" hidden>Connect Are.na</button>
+  <form id="arena-form" hidden>
+    <label for="arena-channel">Your channel</label>
+    <select id="arena-channel" required><option value="">Select a channel</option></select>
+    <div class="figure-actions">
+      <button id="arena-submit" type="submit">Add block</button>
+      <button id="arena-more" class="action" type="button" hidden>Load more channels</button>
+      <button id="arena-disconnect" class="action" type="button">Disconnect</button>
+    </div>
+  </form>
+  <a id="arena-result" href="https://www.are.na/" target="_blank" rel="noopener noreferrer" hidden>View block on Are.na ↗</a>
+  <details id="arena-manual">
+  <summary>Copy the image URL instead</summary>
+  <p>Paste the URL into <strong>Add Block</strong> in your channel.</p>
   <input id="arena-url" type="url" aria-label="Image URL" readonly>
   <div class="figure-actions">
     <button id="arena-copy" type="button" class="action">Copy image URL</button>
     <a class="action" href="https://www.are.na/" target="_blank" rel="noopener noreferrer">Open Are.na ↗</a>
   </div>
-  <p id="arena-status" role="status"></p>
+  </details>
 </dialog>
 </body></html>

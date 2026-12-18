@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import html
 import json
+import os
 import random
 import re
 import subprocess
@@ -10,7 +11,9 @@ import tempfile
 from threading import BoundedSemaphore
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
+
+from arena_oauth import Arena, ArenaError, ID, cookie_value
 
 
 def figure_key(row):
@@ -79,6 +82,12 @@ def main():
     renderer = args.renderer.resolve()
     if not renderer.is_file():
         parser.error('Renderer executable not found')
+    client_id = os.getenv('ARENA_CLIENT_ID')
+    redirect_uri = os.getenv('ARENA_REDIRECT_URI')
+    try:
+        arena = Arena(client_id, redirect_uri or '') if client_id or redirect_uri else None
+    except ValueError as exc:
+        parser.error(str(exc))
     render_slots = BoundedSemaphore(2)
     rows = json.loads(args.index.read_text(encoding='utf-8'))
     if not rows:
@@ -102,8 +111,92 @@ def main():
     )
 
     class Handler(BaseHTTPRequestHandler):
+        def log_request(self, code='-', size='-'):
+            # Never log OAuth query parameters (including authorization codes).
+            self.log_message('%s %s %s', self.command, urlsplit(self.path).path, code)
+
+        def arena_response(self, status, data=None, *, cookie=None, location=None):
+            self.close_connection = True
+            body = json.dumps(data).encode('utf-8') if data is not None else b''
+            self.send_response(status)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Referrer-Policy', 'no-referrer')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            if cookie:
+                self.send_header('Set-Cookie', cookie)
+            if location:
+                self.send_header('Location', location)
+            self.end_headers()
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+        def arena_route(self, target):
+            try:
+                ticket = cookie_value(self.headers.get('Cookie'))
+                session = arena.session(ticket) if arena else None
+                route = target.path
+                query = parse_qs(target.query, max_num_fields=16)
+                if self.command == 'GET' and route == '/arena/status':
+                    return self.arena_response(200, {'configured': bool(arena), 'connected': bool(session)})
+                if not arena:
+                    raise ArenaError(503, 'Direct Are.na posting is not configured.')
+                if self.command == 'GET' and route == '/arena/callback':
+                    location, cookie = arena.finish(ticket, query.get('state', [''])[0], query.get('code', [''])[0])
+                    return self.arena_response(303, cookie=cookie, location=location)
+                if self.command == 'GET' and route == '/arena/channels':
+                    if not session:
+                        raise ArenaError(401, 'Connect your Are.na account first.')
+                    page = query.get('page', ['1'])[0]
+                    if not re.fullmatch(r'[1-9][0-9]{0,2}', page) or int(page) > 200:
+                        raise ArenaError(400, 'Invalid channel page.')
+                    return self.arena_response(200, arena.channels(session, int(page)))
+                if self.command != 'POST' or route not in ('/arena/connect', '/arena/disconnect', '/arena/blocks'):
+                    raise ArenaError(404, 'Not found.')
+                if self.headers.get('Origin') != arena.origin:
+                    raise ArenaError(403, 'Request must come from Figure Shuffle.')
+                length = int(self.headers.get('Content-Length', '0'))
+                if self.headers.get_content_type() != 'application/json' or not 0 < length <= 4096:
+                    raise ArenaError(400, 'Expected a small JSON request.')
+                body = json.loads(self.rfile.read(length))
+                if not isinstance(body, dict):
+                    raise ValueError('Invalid body')
+                if route == '/arena/disconnect':
+                    return self.arena_response(200, {}, cookie=arena.disconnect(ticket))
+                key = body.get('key')
+                if not isinstance(key, str) or key not in by_key:
+                    raise ArenaError(404, 'Figure is not available.')
+                if route == '/arena/connect':
+                    location, cookie = arena.begin(f'/figure/{key}')
+                    return self.arena_response(200, {'url': location}, cookie=cookie)
+                if not session:
+                    raise ArenaError(401, 'Connect your Are.na account first.')
+                data, variant, channel = payload(by_key[key]), body.get('variant'), body.get('channel')
+                if type(variant) is not int or not 0 <= variant < len(data['images']):
+                    raise ArenaError(400, 'Invalid image selection.')
+                if not isinstance(channel, str) or not ID.fullmatch(channel):
+                    raise ArenaError(400, 'Select an Are.na channel.')
+                return self.arena_response(201, arena.add(session, data, variant, channel))
+            except ArenaError as exc:
+                cookie = arena.disconnect(ticket) if arena and exc.status == 401 else None
+                return self.arena_response(exc.status, {'error': exc.message}, cookie=cookie)
+            except (ValueError, UnicodeError):
+                return self.arena_response(400, {'error': 'Invalid Are.na request.'})
+
+        def do_POST(self):
+            target = urlsplit(self.path)
+            if target.path.startswith('/arena/'):
+                return self.arena_route(target)
+            self.send_error(404)
+
         def do_GET(self):
-            path = urlsplit(self.path).path
+            target = urlsplit(self.path)
+            path = target.path
+            if path.startswith('/arena/'):
+                return self.arena_route(target)
             download = re.fullmatch(r'/download/([0-9]{1,8})/([0-9])', path)
             figure = re.fullmatch(r'(/api)?/figure/([a-f0-9]{24})', path)
             attachment = None

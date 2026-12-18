@@ -241,11 +241,130 @@ window.addEventListener('storage', event => {
   refreshControls();
 });
 
-node('add-arena').addEventListener('click', () => {
-  const {figure, variant} = current();
-  node('arena-url').value = figure.images[variant][0];
-  node('arena-status').textContent = '';
+let arenaEntry;
+let arenaPage;
+let arenaDialogId = 0;
+let arenaSubmitting = false;
+
+async function arenaApi(path, body) {
+  const options = body === undefined ? {} : {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+  };
+  const response = await fetch(`/arena/${path}`, options);
+  const data = await response.json();
+  if (!response.ok) {
+    const error = new Error(data.error || 'Are.na is unavailable.');
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+function arenaMessage(text) { node('arena-status').textContent = text; }
+
+function arenaDisconnected() {
+  node('arena-form').hidden = true;
+  node('arena-connect').hidden = false;
+}
+
+async function loadArenaChannels(page) {
+  const id = arenaDialogId;
+  node('arena-more').disabled = true;
+  arenaMessage('Loading your channels…');
+  try {
+    const data = await arenaApi(`channels?page=${page}`);
+    if (id !== arenaDialogId) return;
+    const select = node('arena-channel');
+    for (const channel of data.channels) select.add(new Option(channel.title, channel.id));
+    arenaPage = data.nextPage;
+    node('arena-more').hidden = !arenaPage;
+    arenaMessage(select.options.length > 1 ? 'Choose a channel to save the figure.' : 'No channels found in your account.');
+  } catch (error) {
+    if (id !== arenaDialogId) return;
+    if (error.status === 401) arenaDisconnected();
+    arenaMessage(error.message);
+  } finally {
+    if (id === arenaDialogId) node('arena-more').disabled = false;
+  }
+}
+
+async function openArena(outcome) {
+  arenaEntry = current();
+  if (!arenaEntry) return;
+  const id = ++arenaDialogId;
+  node('arena-url').value = arenaEntry.figure.images[arenaEntry.variant][0];
+  node('arena-form').hidden = node('arena-result').hidden = node('arena-connect').hidden = true;
+  node('arena-manual').open = false;
+  node('arena-more').hidden = true;
+  node('arena-channel').replaceChildren(new Option('Select a channel', ''));
+  arenaPage = null;
   node('arena').showModal();
+  arenaMessage('Checking Are.na connection…');
+  try {
+    const state = await arenaApi('status');
+    if (id !== arenaDialogId) return;
+    if (!state.configured) {
+      arenaMessage('Direct Are.na posting isn’t configured yet.');
+      node('arena-manual').open = true;
+    } else if (!state.connected) {
+      arenaDisconnected();
+      if (outcome === 'failed') arenaMessage('Couldn’t complete Are.na sign-in. Try connecting again.');
+      else if (outcome === 'cancelled') arenaMessage('Are.na sign-in was cancelled.');
+      else arenaMessage('Connect your Are.na account to add this figure to a channel.');
+    } else {
+      node('arena-form').hidden = false;
+      await loadArenaChannels(1);
+    }
+  } catch (error) { if (id === arenaDialogId) arenaMessage(error.message); }
+}
+
+node('add-arena').addEventListener('click', () => openArena());
+node('arena').addEventListener('close', () => { arenaDialogId++; });
+node('arena-connect').addEventListener('click', async () => {
+  if (!arenaEntry) return;
+  const id = arenaDialogId;
+  node('arena-connect').disabled = true;
+  try {
+    const link = await shareUrl(arenaEntry.figure, '');
+    const {url} = await arenaApi('connect', {key:link.split('/').pop()});
+    if (id === arenaDialogId) location.assign(url);
+  } catch (error) { if (id === arenaDialogId) arenaMessage(error.message); }
+  finally { node('arena-connect').disabled = false; }
+});
+node('arena-more').addEventListener('click', () => { if (arenaPage) loadArenaChannels(arenaPage); });
+node('arena-disconnect').addEventListener('click', async () => {
+  try {
+    await arenaApi('disconnect', {});
+    if (node('arena').open) {
+      arenaDisconnected();
+      arenaMessage('Disconnected from Are.na.');
+    }
+  } catch (error) { arenaMessage(error.message); }
+});
+node('arena-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (arenaSubmitting || !arenaEntry) return;
+  const id = arenaDialogId;
+  const {figure, variant} = arenaEntry;
+  const channel = node('arena-channel').value;
+  if (!channel) return;
+  arenaSubmitting = node('arena-submit').disabled = true;
+  node('arena-result').hidden = true;
+  arenaMessage('Adding the figure…');
+  try {
+    const link = await shareUrl(figure, '');
+    const result = await arenaApi('blocks', {key:link.split('/').pop(), variant, channel});
+    if (id !== arenaDialogId) return;
+    arenaMessage('Block added to Are.na.');
+    if (result.url) {
+      node('arena-result').href = result.url;
+      node('arena-result').hidden = false;
+    }
+  } catch (error) {
+    if (id !== arenaDialogId) return;
+    if (error.status === 401) arenaDisconnected();
+    arenaMessage(error.message);
+  } finally { arenaSubmitting = node('arena-submit').disabled = false; }
 });
 node('arena-copy').addEventListener('click', async () => {
   try {
@@ -290,6 +409,11 @@ if (linkedFigure) {
     const entry = await showFigure(await response.json());
     if (!entry) return 'This shared image is unavailable.';
     pushFigure(entry);
+    const arenaOutcome = new URLSearchParams(location.search).get('arena');
+    if (['connected', 'cancelled', 'failed'].includes(arenaOutcome)) {
+      window.history.replaceState(null, '', location.pathname);
+      openArena(arenaOutcome);
+    }
   });
 } else {
   shuffle();

@@ -92,3 +92,7 @@ dialog input { width:100%; margin-bottom:.65rem; padding:.35rem; font:inherit; }
   .nav-list.saved-list li { gap:.15rem; }
   .remove-saved { padding:.15rem; }
 }
+#arena-channel { display:block; width:100%; margin:.25rem 0 .65rem; padding:.35rem; font:inherit; }
+#arena-result { display:inline-block; margin-top:.5rem; }
+#arena-manual { margin-top:.9rem; }
+#arena-manual summary { cursor:pointer; }
