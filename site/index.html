@@ -36,7 +36,7 @@
     <div class="figure-actions" aria-label="Figure actions">
       <button id="favorite" class="action" type="button" aria-pressed="false">☆ Favorite</button>
       <a id="download" class="action" download>Download PNG</a>
-      <button id="share-x" class="action" type="button">Share to X</button>
+      <a id="share-x" class="action" target="_blank" rel="noopener noreferrer">Share to X ↗</a>
       <button id="add-arena" class="action" type="button">Add to Are.na</button>
     </div>
     <figure class="wiki-thumbnail" typeof="mw:File/Thumb" id="figure">
@@ -53,18 +53,6 @@
   </div>
   </main>
 </div>
-<dialog id="x-share" aria-labelledby="x-share-title">
-  <form method="dialog"><button class="dialog-close action" aria-label="Close X sharing">×</button></form>
-  <h2 id="x-share-title">Post this photo to X</h2>
-  <button id="x-native" class="action" type="button" hidden>Share photo…</button>
-  <p id="x-instructions">Copy or save the photo, then open the X draft and paste or attach it.</p>
-  <div class="figure-actions">
-    <button id="x-copy" class="action" type="button" disabled>Copy photo</button>
-    <button id="x-save" class="action" type="button" disabled>Save photo</button>
-    <a id="x-compose" class="action" target="_blank" rel="noopener noreferrer">Open X draft ↗</a>
-  </div>
-  <p id="x-status" role="status"></p>
-</dialog>
 <dialog id="arena" aria-labelledby="arena-title">
   <form method="dialog"><button class="dialog-close action" aria-label="Close">×</button></form>
   <h2 id="arena-title">Add to Are.na</h2>
