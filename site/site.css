@@ -55,8 +55,8 @@ dialog h2 { margin:0; font:1.5rem Georgia,serif; }
 .sidebar-header > button { block-size:var(--control-size); }
 .sidebar-header #shuffle { flex:1; min-width:0; padding:.2rem .35rem; line-height:1.15; }
 .info-button { flex:none; display:grid; place-items:center; inline-size:var(--control-size);
-               padding:0; color:#202122; background:#eaecf0; border-color:#a2a9b1; }
-.info-button svg { width:55%; height:55%; }
+               padding:0; color:#202122; background:#eaecf0; border-color:#a2a9b1;
+               font-size:1.15rem; line-height:1; }
 .info-button:hover { color:#202122; background:#c8ccd1; }
 #info p { margin:.7rem 0; }
 #info form { margin-top:1rem; }
