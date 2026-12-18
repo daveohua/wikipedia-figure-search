@@ -13,7 +13,26 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 
-def figure_payload(row, index):
+def figure_key(row):
+    # Content IDs keep permalinks intact when index rows are reordered.
+    content = json.dumps(row, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    return hashlib.sha256(content).hexdigest()[:24]
+
+
+def figure_page(template, data):
+    title = html.escape(data['title'] or data['filename'])
+    caption = html.escape(data['caption'])
+    image = html.escape(data['images'][0][0])
+    metadata = (
+        f'<title>{title} · Figure Shuffle</title>\n'
+        f'<meta property="og:title" content="{title}">\n'
+        f'<meta property="og:description" content="{caption}">\n'
+        f'<meta property="og:image" content="{image}">'
+    )
+    return template.replace(b'<title>Figure Shuffle</title>', metadata.encode('utf-8'), 1)
+
+
+def figure_payload(row, index, key):
     title, filename, caption, alt = row
     name = filename.replace(' ', '_')
     slug = quote(name, safe='')
@@ -28,7 +47,7 @@ def figure_payload(row, index):
         urls.append([f'{base}/thumb/{path}/500px-{slug}{suffix}', file_url])
         if not suffix:
             urls.append([f'{base}/{path}', file_url])
-    return dict(id=index, title=title, filename=filename, caption=caption, alt=alt,
+    return dict(id=index, permalink=f'/figure/{key}', title=title, filename=filename, caption=caption, alt=alt,
                 article='https://en.wikipedia.org/wiki/' + quote(title.replace(' ', '_'), safe='') if title else None,
                 images=urls)
 
@@ -64,6 +83,14 @@ def main():
     rows = json.loads(args.index.read_text(encoding='utf-8'))
     if not rows:
         parser.error('The figure index is empty')
+    keys = [figure_key(row) for row in rows]
+    by_key = {key: i for i, key in enumerate(keys)}
+
+    def payload(index):
+        data = figure_payload(rows[index], index, keys[index])
+        data['count'] = len(rows)
+        return data
+
     here = Path(__file__).parent
     assets = {route: ((here / name).read_bytes(), mime) for route, name, mime in (
         ('/', 'index.html', 'text/html'), ('/site.css', 'site.css', 'text/css'),
@@ -78,12 +105,13 @@ def main():
         def do_GET(self):
             path = urlsplit(self.path).path
             download = re.fullmatch(r'/download/([0-9]{1,8})/([0-9])', path)
+            figure = re.fullmatch(r'(/api)?/figure/([a-f0-9]{24})', path)
             attachment = None
             if download:
                 index, variant = map(int, download.groups())
                 if index >= len(rows):
                     return self.send_error(404)
-                data = figure_payload(rows[index], index)
+                data = payload(index)
                 if variant >= len(data['images']):
                     return self.send_error(404)
                 if not render_slots.acquire(blocking=False):
@@ -97,9 +125,16 @@ def main():
                 mime = 'image/png'
             elif path == '/api/random':
                 index = random.randrange(len(rows))
-                data = figure_payload(rows[index], index)
-                data['count'] = len(rows)
-                body, mime = json.dumps(data).encode(), 'application/json'
+                body, mime = json.dumps(payload(index)).encode(), 'application/json'
+            elif figure:
+                index = by_key.get(figure[2])
+                if index is None:
+                    return self.send_error(404)
+                data = payload(index)
+                if figure[1]:
+                    body, mime = json.dumps(data).encode(), 'application/json'
+                else:
+                    body, mime = figure_page(assets['/'][0], data), 'text/html'
             elif path in assets:
                 body, mime = assets[path]
             else:

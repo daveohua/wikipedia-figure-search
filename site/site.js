@@ -74,6 +74,17 @@ function loadImage(url) {
   });
 }
 
+async function shareUrl(figure, fallback) {
+  if (figure.permalink) return new URL(figure.permalink, location.origin).href;
+  // Favorites saved before permalinks were added already contain the same row data.
+  try {
+    const row = [figure.title, figure.filename, figure.caption, figure.alt];
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(row)));
+    const key = Array.from(new Uint8Array(digest).slice(0, 12), byte => byte.toString(16).padStart(2, '0')).join('');
+    return new URL(`/figure/${key}`, location.origin).href;
+  } catch { return fallback; }
+}
+
 async function showFigure(figure, preferred) {
   const choices = [...figure.images.keys()];
   if (choices.includes(preferred)) choices.unshift(...choices.splice(preferred, 1));
@@ -94,7 +105,7 @@ async function showFigure(figure, preferred) {
     const share = new URL('https://x.com/intent/tweet');
     const caption = Array.from(figure.caption);
     share.searchParams.set('text', caption.length > 100 ? `${caption.slice(0, 99).join('')}…` : figure.caption);
-    share.searchParams.set('url', fileUrl);
+    share.searchParams.set('url', await shareUrl(figure, fileUrl));
     node('share-x').href = share.href;
     node('figure-view').hidden = false;
     node('count').textContent = `${figure.count.toLocaleString()} figures in this sample`;
@@ -304,4 +315,15 @@ node('download').addEventListener('click', async (event) => {
 setSidebar(false);
 renderLists();
 refreshControls();
-shuffle();
+const linkedFigure = /^\/figure\/[a-f0-9]{24}$/.test(location.pathname);
+if (linkedFigure) {
+  navigate('Opening shared figure…', async () => {
+    const response = await fetch(`/api${location.pathname}`);
+    if (!response.ok) return 'This shared figure is not available in this catalog.';
+    const entry = await showFigure(await response.json());
+    if (!entry) return 'This shared image is unavailable.';
+    pushFigure(entry);
+  });
+} else {
+  shuffle();
+}
