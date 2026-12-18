@@ -73,6 +73,23 @@ async function shareUrl(figure, fallback) {
   } catch { return fallback; }
 }
 
+function fitFigure() {
+  const view = node('figure-view');
+  if (view.hidden) return;
+  const thumbnail = node('figure');
+  const caption = thumbnail.querySelector('figcaption');
+  const sources = view.querySelector('.sources');
+  const gap = parseFloat(getComputedStyle(view.querySelector('.figure-content')).rowGap) || 0;
+  // Give the whole caption its natural height and leave room for a small image.
+  const minimum = caption.offsetHeight + sources.offsetHeight + gap + 66;
+  view.style.setProperty('--figure-min-height', `${minimum}px`);
+}
+
+const figureResize = new ResizeObserver(fitFigure);
+figureResize.observe(node('figure').querySelector('figcaption'));
+figureResize.observe(node('figure-view').querySelector('.sources'));
+window.addEventListener('resize', fitFigure);
+
 async function showFigure(figure, preferred) {
   const choices = [...figure.images.keys()];
   if (choices.includes(preferred)) choices.unshift(...choices.splice(preferred, 1));
@@ -96,6 +113,8 @@ async function showFigure(figure, preferred) {
     share.searchParams.set('url', await shareUrl(figure, fileUrl));
     node('share-x').href = share.href;
     node('figure-view').hidden = false;
+    fitFigure();
+    node('viewer').scrollTop = 0;
     node('count').textContent = `${figure.count.toLocaleString()} figures in this sample`;
     return {figure, variant};
   }
