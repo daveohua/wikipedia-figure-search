@@ -1,22 +1,24 @@
 :root { font:16px/1.5 system-ui,sans-serif; color:#202122; background:#f8f9fa; }
 * { box-sizing:border-box; }
-body { margin:0; }
-.masthead { display:flex; align-items:center; justify-content:center; gap:.7rem; background:white; border-bottom:1px solid #c8ccd1; padding:.9rem; font-size:.72rem; letter-spacing:.19em; font-weight:700; }
-.mark { font:italic bold 1.2rem Georgia,serif; border:1px solid #a2a9b1; padding:.13rem .42rem; letter-spacing:0; }
-main { width:min(100% - 2rem, 42rem); margin:2rem auto 3rem; }
-.intro { border-bottom:1px solid #a2a9b1; margin-bottom:1.2rem; }
-h1 { font:normal clamp(2.3rem,8vw,3.5rem)/1.05 Georgia,serif; margin:0; }
-.intro p { margin:.5rem 0 .9rem; color:#54595d; }
-.actions { display:flex; align-items:center; flex-wrap:wrap; gap:.9rem; margin-bottom:1rem; }
+html, body { margin:0; overflow:hidden; }
+main { width:min(100%, 42rem); height:100vh; height:100dvh; margin-inline:auto;
+       padding:clamp(.25rem, 2dvh, 1rem) clamp(.4rem, 4vw, 1rem);
+       display:grid; grid-template-rows:auto minmax(0, 1fr); gap:clamp(.25rem, 2dvh, .9rem); }
+.actions { display:flex; align-items:center; flex-wrap:wrap; gap:.3rem .9rem; }
 button { font:inherit; font-weight:700; color:white; background:#36c; border:1px solid #36c; border-radius:3px; padding:.6rem 1rem; cursor:pointer; }
 button:hover { background:#2a4b8d; }
 button:disabled { opacity:.65; cursor:wait; }
 :focus-visible { outline:3px solid #202122; outline-offset:3px; }
 #count, #status { color:#54595d; font-size:.88rem; }
+#status { margin:.25rem 0 0; }
 #status:empty { display:none; }
-.figure-view { width: min(100%, 340px); margin-inline: auto; }
-.figure-view .wiki-thumbnail { width: calc(100% - 2px); }
-#figure-image { display: flow-root; }
-.sources { display: grid; gap: .25rem; margin-top: .75rem; color: #54595d;
-           font-size: .85rem; overflow-wrap: anywhere; }
+.figure-view:not([hidden]) { display:flex; flex-direction:column; gap:clamp(.25rem, 1.5dvh, .75rem); }
+.figure-view { width:min(100%, 340px); margin-inline:auto; min-height:0; }
+.figure-view .wiki-thumbnail { width:calc(100% - 2px); min-height:0; display:flex; flex-direction:column; }
+#figure-image { display:grid; grid-template-rows:minmax(0, 1fr); place-items:center;
+                min-height:0; overflow:hidden; }
+#figure-image img { width:auto; max-width:calc(100% - 6px); max-height:calc(100% - 6px); object-fit:contain; }
+.figure-view figcaption { flex:none; max-height:min(25dvh, 7rem); overflow:auto; }
+.sources { flex:none; max-height:min(20dvh, 5rem); overflow:auto;
+           display:grid; gap:.25rem; color:#54595d; font-size:.85rem; overflow-wrap:anywhere; }
 a { color:#36c; }

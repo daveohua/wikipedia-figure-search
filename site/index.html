@@ -3,20 +3,20 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Figure Shuffle</title><link rel="stylesheet" href="/figure.css"><link rel="stylesheet" href="/site.css"><script src="/site.js" defer></script>
 </head><body>
-<header class="masthead"><span class="mark" aria-hidden="true">W</span><span>WIKIPEDIA FIGURES</span></header>
-<main>
-  <div class="intro"><h1>Figure Shuffle</h1><p>Discover a random image from Wikipedia, with its original caption.</p></div>
-  <div class="actions"><button id="shuffle" type="button">↻ <span>Random figure</span></button><span id="count"></span></div>
-  <p id="status" role="status" aria-live="polite">Finding a figure…</p>
+<main aria-label="Figure Shuffle">
+  <div class="controls">
+    <div class="actions"><button id="shuffle" type="button">↻ <span>Random figure</span></button><span id="count"></span></div>
+    <p id="status" role="status" aria-live="polite">Finding a figure…</p>
+  </div>
   <div class="figure-view" id="figure-view" hidden>
     <figure class="wiki-thumbnail" typeof="mw:File/Thumb" id="figure">
       <div id="figure-image"></div>
-      <figcaption dir="auto"><svg class="magnify" width="15" height="11"
+      <figcaption dir="auto" tabindex="0"><svg class="magnify" width="15" height="11"
         viewBox="0 0 15 11" aria-hidden="true"><path fill="none" stroke="currentColor"
         d="M.5 2.5h10v8h-10z M4.5 1.5v-1h10v7h-3"/><path fill="currentColor"
         d="M6 4h3v3H8V6L5 9 4 8l3-3H6z"/></svg><span id="caption"></span></figcaption>
     </figure>
-    <div class="sources">
+    <div class="sources" tabindex="0" role="group" aria-label="Figure sources">
       <div id="article-source"><strong>Article:</strong> <a id="article" target="_blank" rel="noopener noreferrer"></a></div>
       <div><strong>Credits:</strong> <a id="file" target="_blank" rel="noopener noreferrer">Image source and license ↗</a></div>
     </div>
