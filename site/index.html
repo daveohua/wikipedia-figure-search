@@ -6,6 +6,7 @@
 <div class="layout" id="layout">
   <aside class="sidebar" id="sidebar" aria-label="Figure navigation">
     <div class="sidebar-header">
+      <button id="open-info" class="action info-button" type="button" aria-label="About Figure Shuffle" aria-haspopup="dialog" aria-controls="info">I</button>
       <button id="shuffle" type="button">↻ Random figure</button>
     </div>
     <nav class="sidebar-tabs" aria-label="Figure lists">
@@ -43,35 +44,15 @@
       <div class="figure-actions" aria-label="Figure actions">
         <button id="favorite" class="action" type="button" aria-pressed="false">☆ Favorite</button>
         <a id="download" class="action" download>Download PNG</a>
-        <a id="share-x" class="action" target="_blank" rel="noopener noreferrer">Share to X ↗</a>
-        <button id="add-arena" class="action" type="button">Add to Are.na</button>
       </div>
     </div>
   </main>
 </div>
-<dialog id="arena" aria-labelledby="arena-title">
-  <form method="dialog"><button class="dialog-close action" aria-label="Close">×</button></form>
-  <h2 id="arena-title">Add to Are.na</h2>
-  <p id="arena-status" role="status"></p>
-  <button id="arena-connect" class="action" type="button" hidden>Connect Are.na</button>
-  <form id="arena-form" hidden>
-    <label for="arena-channel">Your channel</label>
-    <select id="arena-channel" required><option value="">Select a channel</option></select>
-    <div class="figure-actions">
-      <button id="arena-submit" type="submit">Add block</button>
-      <button id="arena-more" class="action" type="button" hidden>Load more channels</button>
-      <button id="arena-disconnect" class="action" type="button">Disconnect</button>
-    </div>
-  </form>
-  <a id="arena-result" href="https://www.are.na/" target="_blank" rel="noopener noreferrer" hidden>View block on Are.na ↗</a>
-  <details id="arena-manual">
-  <summary>Copy the image URL instead</summary>
-  <p>Paste the URL into <strong>Add Block</strong> in your channel.</p>
-  <input id="arena-url" type="url" aria-label="Image URL" readonly>
-  <div class="figure-actions">
-    <button id="arena-copy" type="button" class="action">Copy image URL</button>
-    <a class="action" href="https://www.are.na/" target="_blank" rel="noopener noreferrer">Open Are.na ↗</a>
-  </div>
-  </details>
+<dialog id="info" aria-labelledby="info-title">
+  <h2 id="info-title">About Figure Shuffle</h2>
+  <p>Discover images from the English Wikipedia snapshot, shown with their original captions.</p>
+  <p>Click <strong>Random figure</strong> to explore. Use <strong>History</strong> to revisit figures or <strong>Favorite</strong> to keep them in <strong>Saved</strong> in this browser.</p>
+  <p>You can download the figure as a PNG or follow the article and image credits below it.</p>
+  <form method="dialog"><button type="submit" autofocus>Start exploring</button></form>
 </dialog>
 </body></html>

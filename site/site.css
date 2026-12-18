@@ -45,16 +45,20 @@ dialog { width:min(calc(100% - 2rem), 27rem); max-height:calc(100dvh - 1rem); ov
          border:1px solid #a2a9b1; color:#202122; background:#fff; }
 dialog::backdrop { background:#20212299; }
 dialog h2 { margin:0; font:1.5rem Georgia,serif; }
-dialog input { width:100%; margin-bottom:.65rem; padding:.35rem; font:inherit; }
-.dialog-close { float:right; }
-#arena-status { min-height:1.2em; margin:.4rem 0 0; }
 .action[aria-pressed="true"] { background:#eaf3ff; border-color:#36c; }
 .action:disabled { cursor:default; }
 [hidden] { display:none !important; }
 .sidebar { z-index:1; width:var(--rail-width); display:flex; flex-direction:column; min-height:0; gap:.65rem; padding:.85rem;
            border-right:1px solid #c8ccd1; background:white; }
 .sidebar-header, .sidebar-tabs { display:flex; gap:.4rem; }
-.sidebar-header #shuffle { flex:1; }
+.sidebar-header { align-items:center; }
+.sidebar-header #shuffle { flex:1; min-width:0; }
+.info-button { flex:none; display:grid; place-items:center; width:2.35rem; aspect-ratio:1;
+               padding:0; color:#202122; background:#eaecf0; border-color:#a2a9b1;
+               font:bold 1.15rem/1 Georgia,serif; }
+.info-button:hover { color:#202122; background:#c8ccd1; }
+#info p { margin:.7rem 0; }
+#info form { margin-top:1rem; }
 .sidebar-tabs button { flex:1; }
 .sidebar-panel { flex:1; min-height:0; overflow:auto; padding:.18rem; }
 .sidebar #count, .empty { margin:0; color:#54595d; font-size:.8rem; }
@@ -82,7 +86,9 @@ dialog input { width:100%; margin-bottom:.65rem; padding:.35rem; font:inherit; }
   .figure-view > .figure-actions { grid-column:2; margin-inline-start:0; padding:.2rem; }
   .figure-view > .figure-actions .action { font-size:.73rem; padding:.23rem .26rem; }
   .sidebar { padding:.4rem; gap:.4rem; }
-  .sidebar-header #shuffle { padding:.35rem .2rem; font-size:.8rem; line-height:1.25; }
+  .sidebar-header { gap:.2rem; }
+  .info-button { width:1.5rem; font-size:.9rem; }
+  .sidebar-header #shuffle { overflow-wrap:anywhere; padding:.35rem .2rem; font-size:.8rem; line-height:1.25; }
   .sidebar-tabs { flex-wrap:wrap; gap:.2rem; }
   .sidebar-tabs button { min-width:3.2rem; padding:.2rem; }
   .sidebar #count { font-size:.68rem; }
@@ -92,7 +98,3 @@ dialog input { width:100%; margin-bottom:.65rem; padding:.35rem; font:inherit; }
   .nav-list.saved-list li { gap:.15rem; }
   .remove-saved { padding:.15rem; }
 }
-#arena-channel { display:block; width:100%; margin:.25rem 0 .65rem; padding:.35rem; font:inherit; }
-#arena-result { display:inline-block; margin-top:.5rem; }
-#arena-manual { margin-top:.9rem; }
-#arena-manual summary { cursor:pointer; }
