@@ -60,7 +60,10 @@ dialog h2 { margin:0; font:1.5rem Georgia,serif; }
 .info-button:hover { color:#202122; background:#c8ccd1; }
 #info p { margin:.7rem 0; }
 #info form { margin-top:1rem; }
-.sidebar-tabs button { flex:1; }
+.sidebar-tabs button { flex:1 1 0; min-width:0; height:2.35rem; line-height:1.15; }
+.feedback-buttons .action { color:white; cursor:default; opacity:1; }
+.feedback-buttons .feedback-more, .feedback-buttons .feedback-more:hover { background:#b32424; border-color:#b32424; }
+.feedback-buttons .feedback-less, .feedback-buttons .feedback-less:hover { background:#14823b; border-color:#14823b; }
 .sidebar-panel { flex:1; min-height:0; overflow:auto; padding:.18rem; }
 .sidebar #count, .empty { margin:0; color:#54595d; font-size:.8rem; }
 .nav-list { margin:0; padding:0; list-style:none; }
