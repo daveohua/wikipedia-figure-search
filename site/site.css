@@ -35,3 +35,9 @@ dialog h2 { margin:0; font:1.5rem Georgia,serif; }
 dialog input { width:100%; margin-bottom:.65rem; padding:.35rem; font:inherit; }
 .dialog-close { float:right; }
 #arena-status { min-height:1.2em; margin:.4rem 0 0; }
+.action[aria-pressed="true"] { background:#eaf3ff; border-color:#36c; }
+.action:disabled { cursor:default; }
+.saved-list { padding:0; margin:.75rem 0; list-style:none; }
+.saved-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:.35rem; margin:.4rem 0; }
+.saved-open { text-align:start; overflow-wrap:anywhere; }
+#saved-status { margin:0; }
