@@ -6,8 +6,13 @@
 <div class="layout" id="layout">
   <aside class="sidebar" id="sidebar" aria-label="Figure navigation">
     <div class="sidebar-header">
-      <button id="open-info" class="action info-button" type="button" aria-label="About Figure Shuffle" aria-haspopup="dialog" aria-controls="info">I</button>
-      <button id="shuffle" type="button">↻ Random figure</button>
+      <button id="open-info" class="action info-button" type="button" aria-label="About Figure Shuffle" aria-haspopup="dialog" aria-controls="info">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <circle cx="14.8" cy="4.3" r="2.3"/>
+          <path d="M6 12.2c-.8.8-1.2.4-.7-.4 1.8-2.4 4.6-4.3 7.1-4.3 2.6 0 3.4 1.8 2.5 4.1l-2.7 6.6c-.5 1.2-.2 1.8.5 1.5.9-.4 2-1.5 2.8-2.3.7-.8 1.2-.4.7.4-1.9 2.8-5 4.6-7.4 4.6-2.7 0-3.5-1.7-2.5-4.2l2.8-6.8c.5-1.3-.1-1.6-.9-1.1-.7.4-1.5 1.2-2.2 1.9Z"/>
+        </svg>
+      </button>
+      <button id="shuffle" type="button"><span class="shuffle-icon" aria-hidden="true">↻</span> Random figure</button>
     </div>
     <nav class="sidebar-tabs" aria-label="Figure lists">
       <button id="open-history" class="action" type="button" aria-pressed="true" aria-controls="history-panel">History</button>

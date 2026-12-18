@@ -51,11 +51,12 @@ dialog h2 { margin:0; font:1.5rem Georgia,serif; }
 .sidebar { z-index:1; width:var(--rail-width); display:flex; flex-direction:column; min-height:0; gap:.65rem; padding:.85rem;
            border-right:1px solid #c8ccd1; background:white; }
 .sidebar-header, .sidebar-tabs { display:flex; gap:.4rem; }
-.sidebar-header { align-items:center; }
-.sidebar-header #shuffle { flex:1; min-width:0; }
-.info-button { flex:none; display:grid; place-items:center; width:2.35rem; aspect-ratio:1;
-               padding:0; color:#202122; background:#eaecf0; border-color:#a2a9b1;
-               font:bold 1.15rem/1 Georgia,serif; }
+.sidebar-header { --control-size:2.875rem; align-items:center; }
+.sidebar-header > button { block-size:var(--control-size); }
+.sidebar-header #shuffle { flex:1; min-width:0; padding:.2rem .35rem; line-height:1.15; }
+.info-button { flex:none; display:grid; place-items:center; inline-size:var(--control-size);
+               padding:0; color:#202122; background:#eaecf0; border-color:#a2a9b1; }
+.info-button svg { width:55%; height:55%; }
 .info-button:hover { color:#202122; background:#c8ccd1; }
 #info p { margin:.7rem 0; }
 #info form { margin-top:1rem; }
@@ -78,7 +79,7 @@ dialog h2 { margin:0; font:1.5rem Georgia,serif; }
 .remove-saved { font-size:.9rem; line-height:1; }
 
 @media (max-width:720px) {
-  .layout { --rail-width:clamp(82px, 25vw, 165px); }
+  .layout { --rail-width:clamp(100px, 25vw, 165px); }
   main { padding-inline:calc(var(--rail-width) + .4rem) .4rem; }
   .controls { max-width:100%; }
   .figure-view { grid-template-columns:minmax(0, 1fr) clamp(72px, 21vw, 110px); gap:.3rem; }
@@ -86,9 +87,9 @@ dialog h2 { margin:0; font:1.5rem Georgia,serif; }
   .figure-view > .figure-actions { grid-column:2; margin-inline-start:0; padding:.2rem; }
   .figure-view > .figure-actions .action { font-size:.73rem; padding:.23rem .26rem; }
   .sidebar { padding:.4rem; gap:.4rem; }
-  .sidebar-header { gap:.2rem; }
-  .info-button { width:1.5rem; font-size:.9rem; }
-  .sidebar-header #shuffle { overflow-wrap:anywhere; padding:.35rem .2rem; font-size:.8rem; line-height:1.25; }
+  .sidebar-header { --control-size:2rem; gap:.2rem; }
+  .shuffle-icon { display:none; }
+  .sidebar-header #shuffle { padding:0 .12rem; font-size:.73rem; line-height:1.15; }
   .sidebar-tabs { flex-wrap:wrap; gap:.2rem; }
   .sidebar-tabs button { min-width:3.2rem; padding:.2rem; }
   .sidebar #count { font-size:.68rem; }
